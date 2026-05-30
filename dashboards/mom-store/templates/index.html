@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mom & Baby Store</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mom & Baby Store</h1>
+            <p>AI Agent Ordering System</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Categories + Cart -->
+            <div class="left-panel">
+                <!-- Categories -->
+                <div class="categories-panel">
+                    <h2>Categories</h2>
+                    <div class="category-tabs">
+                        <button class="cat-btn active" onclick="filterCategory('all')">All</button>
+                        <button class="cat-btn" onclick="filterCategory('mother')">Mother Care</button>
+                        <button class="cat-btn" onclick="filterCategory('baby')">Baby Care</button>
+                        <button class="cat-btn" onclick="filterCategory('feeding')">Feeding</button>
+                        <button class="cat-btn" onclick="filterCategory('health')">Health</button>
+                    </div>
+                    <div id="products-grid" class="products-grid"></div>
+                </div>
+            </div>
+
+            <!-- Cart + Orders -->
+            <div class="right-panel">
+                <!-- Cart -->
+                <div class="cart-panel">
+                    <h2>Cart <span id="cart-count">(0 items)</span></h2>
+                    <div id="cart-items" class="cart-items">
+                        <div class="empty-cart">Cart is empty</div>
+                    </div>
+                    <div class="cart-footer">
+                        <div class="cart-totals">
+                            <div class="total-row">
+                                <span>Subtotal:</span>
+                                <span id="cart-subtotal">৳0</span>
+                            </div>
+                            <div class="total-row">
+                                <span>Delivery:</span>
+                                <span id="cart-delivery">৳0</span>
+                            </div>
+                            <div class="total-row grand">
+                                <span>Total:</span>
+                                <span id="cart-total">৳0</span>
+                            </div>
+                        </div>
+                        <div class="customer-info">
+                            <input type="text" id="customer-name" placeholder="Customer Name" />
+                            <input type="text" id="customer-phone" placeholder="Phone" />
+                            <input type="text" id="customer-address" placeholder="Delivery Address" />
+                        </div>
+                        <button onclick="placeOrder()" class="checkout-btn">Place Order</button>
+                        <button onclick="clearCart()" class="clear-btn">Clear Cart</button>
+                    </div>
+                </div>
+
+                <!-- Orders -->
+                <div class="orders-panel">
+                    <h2>Orders <span id="orders-count"></span></h2>
+                    <div id="orders-list" class="orders-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let products = {};
+        let orders = [];
+        let cart = [];
+        let currentCategory = 'all';
+
+        async function loadData() {
+            const [productsRes, ordersRes] = await Promise.all([
+                fetch('/api/products'),
+                fetch('/api/orders')
+            ]);
+            products = await productsRes.json();
+            orders = await ordersRes.json();
+            renderProducts();
+            renderCart();
+            renderOrders();
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            const filtered = currentCategory === 'all'
+                ? products
+                : Object.fromEntries(Object.entries(products).filter(([,p]) => p.category === currentCategory));
+
+            if (Object.keys(filtered).length === 0) {
+                grid.innerHTML = '<div class="empty-products">No products in this category</div>';
+                return;
+            }
+
+            grid.innerHTML = Object.entries(filtered).map(([id, p]) => `
+                <div class="product-card">
+                    <div class="product-name">${p.name}</div>
+                    <div class="product-price">৳${p.price}</div>
+                    <div class="product-stock ${p.stock < 20 ? 'low' : ''}">${p.stock < 20 ? 'Low Stock' : 'In Stock'}</div>
+                    <button onclick="addToCart('${id}')">+ Add</button>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(productId) {
+            const product = products[productId];
+            const existing = cart.find(c => c.id === productId);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ id: productId, name: product.name, price: product.price, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function removeFromCart(productId) {
+            const existing = cart.find(c => c.id === productId);
+            if (existing) {
+                if (existing.qty > 1) {
+                    existing.qty--;
+                } else {
+                    cart = cart.filter(c => c.id !== productId);
+                }
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+        }
+
+        function renderCart() {
+            const cartDiv = document.getElementById('cart-items');
+            const countSpan = document.getElementById('cart-count');
+            const subtotalSpan = document.getElementById('cart-subtotal');
+            const deliverySpan = document.getElementById('cart-delivery');
+            const totalSpan = document.getElementById('cart-total');
+
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const deliveryFee = subtotal >= 2000 ? 0 : 150;
+            const total = subtotal + deliveryFee;
+
+            countSpan.textContent = `(${totalQty} items)`;
+            subtotalSpan.textContent = `৳${subtotal}`;
+            deliverySpan.textContent = deliveryFee === 0 ? 'FREE' : `৳${deliveryFee}`;
+            totalSpan.textContent = `৳${total}`;
+
+            if (cart.length === 0) {
+                cartDiv.innerHTML = '<div class="empty-cart">Cart is empty - add products</div>';
+                return;
+            }
+
+            cartDiv.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <span class="cart-item-name">${item.name}</span>
+                        <span class="cart-item-price">৳${item.price} × ${item.qty}</span>
+                    </div>
+                    <div class="cart-item-actions">
+                        <button class="qty-btn" onclick="removeFromCart('${item.id}')">-</button>
+                        <span class="cart-item-qty">${item.qty}</span>
+                        <button class="qty-btn" onclick="addToCart('${item.id}')">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function placeOrder() {
+            if (cart.length === 0) return;
+
+            const customer = document.getElementById('customer-name').value || 'Guest';
+            const phone = document.getElementById('customer-phone').value || '';
+            const address = document.getElementById('customer-address').value || '';
+
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: cart.map(item => ({ id: item.id, qty: item.qty })),
+                    customer, phone, address
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                cart = [];
+                document.getElementById('customer-name').value = '';
+                document.getElementById('customer-phone').value = '';
+                document.getElementById('customer-address').value = '';
+                renderCart();
+                loadData();
+            }
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const countSpan = document.getElementById('orders-count');
+            const activeOrders = orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
+
+            countSpan.textContent = `(${activeOrders.length} active)`;
+
+            if (activeOrders.length === 0) {
+                list.innerHTML = '<div class="empty-orders">No active orders</div>';
+                return;
+            }
+
+            list.innerHTML = activeOrders.map(o => `
+                <div class="order-card ${o.status}">
+                    <div class="order-top">
+                        <span class="order-id">${o.id}</span>
+                        <span class="order-status ${o.status}">${o.status}</span>
+                    </div>
+                    <div class="order-customer">
+                        <strong>${o.customer}</strong> | ${o.phone}
+                        <div class="order-address">${o.address}</div>
+                    </div>
+                    <div class="order-items">
+                        ${o.items.map(i => `
+                            <div class="order-item-row">
+                                <span>${i.qty}× ${i.name}</span>
+                                <span>৳${i.subtotal}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="order-totals">
+                        <div class="total-row"><span>Subtotal:</span><span>৳${o.subtotal}</span></div>
+                        <div class="total-row"><span>Delivery:</span><span>${o.delivery_fee === 0 ? 'FREE' : '৳'+o.delivery_fee}</span></div>
+                        <div class="total-row grand"><span>Total:</span><span>৳${o.total}</span></div>
+                    </div>
+                    <div class="order-actions">
+                        ${o.status === 'pending' ? `<button onclick="updateStatus('${o.id}','confirmed')">Confirm</button>` : ''}
+                        ${o.status === 'confirmed' ? `<button onclick="updateStatus('${o.id}','preparing')">Prepare</button>` : ''}
+                        ${o.status === 'preparing' ? `<button onclick="updateStatus('${o.id}','shipped')">Ship</button>` : ''}
+                        ${o.status === 'shipped' ? `<button onclick="updateStatus('${o.id}','delivered')">Deliver</button>` : ''}
+                        ${!['delivered','cancelled'].includes(o.status) ? `<button class="cancel-btn" onclick="cancelOrder('${o.id}')">Cancel</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateStatus(orderId, status) {
+            await fetch(`/api/orders/${orderId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadData();
+        }
+
+        async function cancelOrder(orderId) {
+            await fetch(`/api/orders/${orderId}`, { method: 'DELETE' });
+            loadData();
+        }
+
+        loadData();
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>

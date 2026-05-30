@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Maternal Care</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Maternal Care Dashboard</h1>
+            <p>10 Patients - Bangladesh Context</p>
+        </header>
+
+        <div id="patient-grid" class="patient-grid">
+            <div class="loading">Loading patients...</div>
+        </div>
+    </div>
+
+    <script>
+        async function loadPatients() {
+            try {
+                const response = await fetch('/api/patients');
+                const patients = await response.json();
+                const grid = document.getElementById('patient-grid');
+
+                if (patients.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">No patients found. Agent can send data via POST /api/patients</div>';
+                    return;
+                }
+
+                grid.innerHTML = patients.map(p => {
+                    const topRisk = p.risks && p.risks[0] ? p.risks[0] : { level: 'LOW', condition: 'Stable' };
+                    const riskClass = topRisk.level === 'CRITICAL' || topRisk.level === 'HIGH' ? 'high-risk' : topRisk.level === 'MEDIUM' ? 'moderate' : 'stable';
+                    const riskIcon = topRisk.level === 'CRITICAL' ? '🔴' : topRisk.level === 'HIGH' ? '🟠' : topRisk.level === 'MEDIUM' ? '🟡' : '🟢';
+
+                    return `
+                        <div class="patient-card ${riskClass}" onclick="openPatient('${p.id}')">
+                            <div class="patient-header">
+                                <span class="patient-name">${p.name}</span>
+                                <span class="patient-status ${riskClass}">${riskIcon} ${topRisk.level}</span>
+                            </div>
+                            <div class="patient-info">
+                                <p><strong>Age:</strong> ${p.age} | <strong>Loc:</strong> ${p.location}</p>
+                                <p><strong>EDD:</strong> ${p.edd} | <strong>Visits:</strong> ${p.visits}</p>
+                                <p><strong>BP:</strong> ${p.vitals.bp.systolic}/${p.vitals.bp.diastolic} ${p.vitals.bp.trend} | <strong>Hb:</strong> ${p.vitals.hb} ${p.vitals.hbTrend}</p>
+                            </div>
+                            <div class="risk-summary">
+                                <span class="risk-label">Primary Risk:</span> ${topRisk.condition}
+                            </div>
+                            <div class="patient-actions">
+                                <button class="btn-chat" onclick="event.stopPropagation(); openChat('${p.id}')">Chat</button>
+                                <button class="btn-view" onclick="event.stopPropagation(); openPatient('${p.id}')">View</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                document.getElementById('patient-grid').innerHTML =
+                    '<div class="error">Error loading patients. Server may be offline.</div>';
+            }
+        }
+
+        function openPatient(id) {
+            window.location.href = `/patient/${id}`;
+        }
+
+        function openChat(id) {
+            openPatient(id);
+        }
+
+        loadPatients();
+    </script>
+</body>
+</html>

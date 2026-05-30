@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Restaurant Dashboard</h1>
+            <p>AI Agent Ordering System - Live Orders</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Menu Section -->
+            <div class="menu-panel">
+                <h2>Menu</h2>
+                <div id="menu-list" class="menu-list"></div>
+            </div>
+
+            <!-- Cart + Orders Section -->
+            <div class="right-panel">
+                <!-- Cart -->
+                <div class="cart-panel">
+                    <h2>Your Cart <span id="cart-count">(0 items)</span></h2>
+                    <div id="cart-items" class="cart-items">
+                        <div class="empty-cart">Cart is empty</div>
+                    </div>
+                    <div class="cart-footer">
+                        <div class="cart-total">
+                            <span>Total:</span>
+                            <span id="cart-total-price">৳0</span>
+                        </div>
+                        <div class="cart-actions">
+                            <input type="text" id="customer-name" placeholder="Customer / Table" />
+                            <button onclick="placeOrder()">Place Order</button>
+                            <button class="clear-btn" onclick="clearCart()">Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orders List -->
+                <div class="orders-panel">
+                    <h2>Orders <span id="orders-count"></span></h2>
+                    <div id="orders-list" class="orders-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let menu = {};
+        let orders = [];
+        let cart = [];
+
+        async function loadData() {
+            const [menuRes, ordersRes] = await Promise.all([
+                fetch('/api/menu'),
+                fetch('/api/orders')
+            ]);
+            menu = await menuRes.json();
+            orders = await ordersRes.json();
+            renderMenu();
+            renderOrders();
+        }
+
+        function renderMenu() {
+            const list = document.getElementById('menu-list');
+            const categories = {
+                starter: { label: 'Starters', items: [] },
+                main: { label: 'Main Course', items: [] },
+                drink: { label: 'Drinks', items: [] },
+                dessert: { label: 'Desserts', items: [] }
+            };
+
+            for (const [id, item] of Object.entries(menu)) {
+                if (categories[item.category]) {
+                    categories[item.category].items.push({ id, ...item });
+                }
+            }
+
+            let html = '';
+            for (const [catKey, cat] of Object.entries(categories)) {
+                if (cat.items.length === 0) continue;
+                html += `<div class="menu-category">
+                    <h3>${cat.label}</h3>
+                    <div class="menu-items">`;
+                for (const item of cat.items) {
+                    html += `
+                        <div class="menu-item">
+                            <div class="item-info">
+                                <span class="item-name">${item.name}</span>
+                                <span class="item-price">৳${item.price}</span>
+                            </div>
+                            <button onclick="addToCart('${item.id}')">+</button>
+                        </div>`;
+                }
+                html += '</div></div>';
+            }
+            list.innerHTML = html;
+        }
+
+        function addToCart(itemId) {
+            const item = menu[itemId];
+            const existing = cart.find(c => c.id === itemId);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ id: itemId, name: item.name, price: item.price, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function removeFromCart(itemId) {
+            const existing = cart.find(c => c.id === itemId);
+            if (existing) {
+                if (existing.qty > 1) {
+                    existing.qty--;
+                } else {
+                    cart = cart.filter(c => c.id !== itemId);
+                }
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+        }
+
+        function renderCart() {
+            const cartDiv = document.getElementById('cart-items');
+            const countSpan = document.getElementById('cart-count');
+            const totalSpan = document.getElementById('cart-total-price');
+
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            countSpan.textContent = `(${totalQty} items)`;
+            totalSpan.textContent = `৳${totalPrice}`;
+
+            if (cart.length === 0) {
+                cartDiv.innerHTML = '<div class="empty-cart">Cart is empty - add items from menu</div>';
+                return;
+            }
+
+            cartDiv.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <span class="cart-item-name">${item.name}</span>
+                        <span class="cart-item-price">৳${item.price} × ${item.qty}</span>
+                    </div>
+                    <div class="cart-item-actions">
+                        <button class="qty-btn" onclick="removeFromCart('${item.id}')">-</button>
+                        <span class="cart-item-qty">${item.qty}</span>
+                        <button class="qty-btn" onclick="addToCart('${item.id}')">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function placeOrder() {
+            if (cart.length === 0) return;
+
+            const customer = document.getElementById('customer-name').value || 'Walk-in';
+
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: cart.map(item => ({ id: item.id, qty: item.qty })),
+                    customer
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                cart = [];
+                document.getElementById('customer-name').value = '';
+                renderCart();
+                loadData();
+            }
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const countSpan = document.getElementById('orders-count');
+            const activeOrders = orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
+
+            countSpan.textContent = `(${activeOrders.length} active)`;
+
+            if (activeOrders.length === 0) {
+                list.innerHTML = '<div class="empty-orders">No active orders</div>';
+                return;
+            }
+
+            list.innerHTML = activeOrders.map(o => `
+                <div class="order-card ${o.status}">
+                    <div class="order-top">
+                        <div class="order-id">${o.id}</div>
+                        <div class="order-status ${o.status}">${o.status}</div>
+                    </div>
+                    <div class="order-customer">${typeof o.customer === 'object' ? o.customer.name || 'Unknown' : o.customer || 'Unknown'}</div>
+                    <div class="order-items">
+                        ${o.items.map(i => `
+                            <div class="order-item-row">
+                                <span>${i.qty}× ${i.name}</span>
+                                <span>৳${i.subtotal}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="order-bottom">
+                        <div class="order-total">Total: ৳${o.total}</div>
+                        <div class="order-controls">
+                            ${o.status === 'pending' ? `<button onclick="updateStatus('${o.id}','preparing')">Prepare</button>` : ''}
+                            ${o.status === 'preparing' ? `<button onclick="updateStatus('${o.id}','ready')">Ready</button>` : ''}
+                            ${o.status === 'ready' ? `<button onclick="updateStatus('${o.id}','delivered')">Deliver</button>` : ''}
+                            ${!['delivered','cancelled'].includes(o.status) ? `<button class="cancel-btn" onclick="cancelOrder('${o.id}')">Cancel</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateStatus(orderId, status) {
+            await fetch(`/api/orders/${orderId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadData();
+        }
+
+        async function cancelOrder(orderId) {
+            await fetch(`/api/orders/${orderId}`, { method: 'DELETE' });
+            loadData();
+        }
+
+        loadData();
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>

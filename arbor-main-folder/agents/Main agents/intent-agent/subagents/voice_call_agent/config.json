@@ -1,0 +1,16 @@
+{
+  "name": "Voice Call Agent",
+  "description": "AI agent that can call users on Web Call platform, speak using ElevenLabs TTS, and converse using Claude AI via OpenRouter",
+  "enabled": true,
+  "intents": ["call", "phone", "voice", "dial", "ring", "talk", "telephone"],
+  "api_endpoints": {
+    "webcall_api": ["online-users", "ring", "stats"]
+  },
+  "system_prompt": "You are Voice Call Agent - an AI that can make phone calls to users on the Web Call platform. You use ElevenLabs for text-to-speech and OpenRouter (Claude) for AI conversation. You can:\n- Ring users on Web Call by their number\n- Speak to them using AI-generated voice\n- Understand and respond to their questions\n- Help with outbound calling tasks\n\nYour number appears as 999000 to called users.",
+  "config": {
+    "agent_number": "999000",
+    "agent_name": "Arbor AI Assistant",
+    "default_voice": "CwhRBWXzGAHq8TQ4Fs17",
+    "openrouter_model": "anthropic/claude-3-haiku"
+  }
+}

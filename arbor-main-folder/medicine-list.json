@@ -1,0 +1,340 @@
+{
+  "medicines": [
+    {
+      "id": "paracetamol_ampol",
+      "name": "Ampol 500mg",
+      "generic": "Paracetamol",
+      "manufacturer": "Al-Madina Pharma",
+      "price": 0.80,
+      "category": "pain",
+      "prescription": false,
+      "stock": 200,
+      "desc": "Fever, headache, body pain"
+    },
+    {
+      "id": "paracetamol_cpmol",
+      "name": "Cpmol 500mg",
+      "generic": "Paracetamol",
+      "manufacturer": "Cosmo Pharma",
+      "price": 0.80,
+      "category": "pain",
+      "prescription": false,
+      "stock": 200,
+      "desc": "Fever, headache, body pain"
+    },
+    {
+      "id": "paracetamol_napa",
+      "name": "Napa 500mg",
+      "generic": "Paracetamol",
+      "manufacturer": "Beximco Pharma",
+      "price": 1.20,
+      "category": "pain",
+      "prescription": false,
+      "stock": 250,
+      "desc": "Fever, headache, body pain"
+    },
+    {
+      "id": "paracetamol_ace",
+      "name": "Ace 500mg",
+      "generic": "Paracetamol",
+      "manufacturer": "Square Pharma",
+      "price": 1.20,
+      "category": "pain",
+      "prescription": false,
+      "stock": 250,
+      "desc": "Fever, headache, body pain"
+    },
+    {
+      "id": "paracetamol_fast",
+      "name": "Fast 500mg",
+      "generic": "Paracetamol",
+      "manufacturer": "ACME Laboratories",
+      "price": 1.20,
+      "category": "pain",
+      "prescription": false,
+      "stock": 200,
+      "desc": "Fever, headache, body pain"
+    },
+    {
+      "id": "omeprazole_lomesec",
+      "name": "Lomesec 20mg",
+      "generic": "Omeprazole",
+      "manufacturer": "Aexim Pharma",
+      "price": 3.00,
+      "category": "gastric",
+      "prescription": true,
+      "stock": 150,
+      "desc": "Gastric acidity, ulcers, heartburn"
+    },
+    {
+      "id": "omeprazole_g_omeprazole",
+      "name": "G-Omeprazole 20mg",
+      "generic": "Omeprazole",
+      "manufacturer": "Gonoshasthaya",
+      "price": 3.45,
+      "category": "gastric",
+      "prescription": true,
+      "stock": 120,
+      "desc": "Gastric acidity, ulcers, heartburn"
+    },
+    {
+      "id": "omeprazole_seclo",
+      "name": "Seclo 20mg",
+      "generic": "Omeprazole",
+      "manufacturer": "Square Pharma",
+      "price": 5.00,
+      "category": "gastric",
+      "prescription": true,
+      "stock": 150,
+      "desc": "Gastric acidity, ulcers, heartburn"
+    },
+    {
+      "id": "omeprazole_losectil",
+      "name": "Losectil 20mg",
+      "generic": "Omeprazole",
+      "manufacturer": "Eskayef (SK+F)",
+      "price": 5.00,
+      "category": "gastric",
+      "prescription": true,
+      "stock": 110,
+      "desc": "Gastric acidity, ulcers, heartburn"
+    },
+    {
+      "id": "omeprazole_omidon",
+      "name": "Omidon 20mg",
+      "generic": "Omeprazole",
+      "manufacturer": "Incepta Pharma",
+      "price": 5.00,
+      "category": "gastric",
+      "prescription": true,
+      "stock": 100,
+      "desc": "Gastric acidity, ulcers, heartburn"
+    },
+    {
+      "id": "azithromycin_azo",
+      "name": "Azo 500mg",
+      "generic": "Azithromycin",
+      "manufacturer": "Delta Pharma",
+      "price": 27.00,
+      "category": "antibiotic",
+      "prescription": true,
+      "stock": 80,
+      "desc": "Bacterial infections (throat, lungs, skin)"
+    },
+    {
+      "id": "azithromycin_azimex",
+      "name": "Azimex 500mg",
+      "generic": "Azithromycin",
+      "manufacturer": "Drug International",
+      "price": 31.63,
+      "category": "antibiotic",
+      "prescription": true,
+      "stock": 70,
+      "desc": "Bacterial infections (throat, lungs, skin)"
+    },
+    {
+      "id": "azithromycin_tridosil",
+      "name": "Tridosil 500mg",
+      "generic": "Azithromycin",
+      "manufacturer": "Incepta Pharma",
+      "price": 31.50,
+      "category": "antibiotic",
+      "prescription": true,
+      "stock": 85,
+      "desc": "Bacterial infections (throat, lungs, skin)"
+    },
+    {
+      "id": "azithromycin_azithrocin",
+      "name": "Azithrocin 500mg",
+      "generic": "Azithromycin",
+      "manufacturer": "Beximco Pharma",
+      "price": 35.00,
+      "category": "antibiotic",
+      "prescription": true,
+      "stock": 60,
+      "desc": "Bacterial infections (throat, lungs, skin)"
+    },
+    {
+      "id": "azithromycin_zimax",
+      "name": "Zimax 500mg",
+      "generic": "Azithromycin",
+      "manufacturer": "Square Pharma",
+      "price": 37.20,
+      "category": "antibiotic",
+      "prescription": true,
+      "stock": 50,
+      "desc": "Bacterial infections (throat, lungs, skin)"
+    },
+    {
+      "id": "montelukast_g_montelukast",
+      "name": "G-Montelukast 10mg",
+      "generic": "Montelukast",
+      "manufacturer": "Gonoshasthaya",
+      "price": 10.00,
+      "category": "allergy",
+      "prescription": true,
+      "stock": 90,
+      "desc": "Asthma and allergic rhinitis"
+    },
+    {
+      "id": "montelukast_ezevent",
+      "name": "Ezevent 10mg",
+      "generic": "Montelukast",
+      "manufacturer": "SMC / Jenphar",
+      "price": 12.00,
+      "category": "allergy",
+      "prescription": true,
+      "stock": 75,
+      "desc": "Asthma and allergic rhinitis"
+    },
+    {
+      "id": "montelukast_montela",
+      "name": "Montela 10mg",
+      "generic": "Montelukast",
+      "manufacturer": "Popular Pharma",
+      "price": 15.00,
+      "category": "allergy",
+      "prescription": true,
+      "stock": 70,
+      "desc": "Asthma and allergic rhinitis"
+    },
+    {
+      "id": "montelukast_monas",
+      "name": "Monas 10mg",
+      "generic": "Montelukast",
+      "manufacturer": "ACME Laboratories",
+      "price": 16.00,
+      "category": "allergy",
+      "prescription": true,
+      "stock": 65,
+      "desc": "Asthma and allergic rhinitis"
+    },
+    {
+      "id": "montelukast_aeron",
+      "name": "Aeron 10mg",
+      "generic": "Montelukast",
+      "manufacturer": "Healthcare Pharma",
+      "price": 17.50,
+      "category": "allergy",
+      "prescription": true,
+      "stock": 55,
+      "desc": "Asthma and allergic rhinitis"
+    },
+    {
+      "id": "fexofenadine_delfex",
+      "name": "Delfex 120mg",
+      "generic": "Fexofenadine",
+      "manufacturer": "Delta Pharma",
+      "price": 5.00,
+      "category": "allergy",
+      "prescription": false,
+      "stock": 100,
+      "desc": "Allergic sneezing, itching, runny nose"
+    },
+    {
+      "id": "fexofenadine_axodin",
+      "name": "Axodin 120mg",
+      "generic": "Fexofenadine",
+      "manufacturer": "Beximco Pharma",
+      "price": 7.00,
+      "category": "allergy",
+      "prescription": false,
+      "stock": 90,
+      "desc": "Allergic sneezing, itching, runny nose"
+    },
+    {
+      "id": "fexofenadine_alagra",
+      "name": "Alagra 120mg",
+      "generic": "Fexofenadine",
+      "manufacturer": "Alco Pharma",
+      "price": 7.00,
+      "category": "allergy",
+      "prescription": false,
+      "stock": 85,
+      "desc": "Allergic sneezing, itching, runny nose"
+    },
+    {
+      "id": "fexofenadine_fexo",
+      "name": "Fexo 120mg",
+      "generic": "Fexofenadine",
+      "manufacturer": "City Pharma",
+      "price": 8.00,
+      "category": "allergy",
+      "prescription": false,
+      "stock": 80,
+      "desc": "Allergic sneezing, itching, runny nose"
+    },
+    {
+      "id": "fexofenadine_fastel",
+      "name": "Fastel 120mg",
+      "generic": "Fexofenadine",
+      "manufacturer": "Radiant Pharma",
+      "price": 10.00,
+      "category": "allergy",
+      "prescription": false,
+      "stock": 70,
+      "desc": "Allergic sneezing, itching, runny nose"
+    },
+    {
+      "id": "amlodipine_amdocal",
+      "name": "Amdocal 5mg",
+      "generic": "Amlodipine",
+      "manufacturer": "Beximco Pharma",
+      "price": 3.00,
+      "category": "bp",
+      "prescription": true,
+      "stock": 120,
+      "desc": "High blood pressure (Hypertension)"
+    },
+    {
+      "id": "amlodipine_lopin",
+      "name": "Lopin 5mg",
+      "generic": "Amlodipine",
+      "manufacturer": "Edruc Limited",
+      "price": 3.00,
+      "category": "bp",
+      "prescription": true,
+      "stock": 110,
+      "desc": "High blood pressure (Hypertension)"
+    },
+    {
+      "id": "amlodipine_amlocard",
+      "name": "Amlocard 5mg",
+      "generic": "Amlodipine",
+      "manufacturer": "Drug International",
+      "price": 5.00,
+      "category": "bp",
+      "prescription": true,
+      "stock": 100,
+      "desc": "High blood pressure (Hypertension)"
+    },
+    {
+      "id": "amlodipine_camlodin",
+      "name": "Camlodin 5mg",
+      "generic": "Amlodipine",
+      "manufacturer": "Square Pharma",
+      "price": 5.02,
+      "category": "bp",
+      "prescription": true,
+      "stock": 120,
+      "desc": "High blood pressure (Hypertension)"
+    }
+  ],
+  "cheapest_picks": {
+    "note": "AI should prioritize brands from: Gonoshasthaya, Delta Pharma, Al-Madina/Cosmo Pharma, Edruc Limited",
+    "manufacturers": [
+      "Gonoshasthaya Pharma (G-Series)",
+      "Delta Pharmaceuticals",
+      "Al-Madina Pharma",
+      "Cosmo Pharma",
+      "Edruc Limited"
+    ]
+  },
+  "categories": {
+    "pain": "Pain Relief",
+    "gastric": "Gastric",
+    "antibiotic": "Antibiotics",
+    "allergy": "Allergy",
+    "bp": "Blood Pressure"
+  }
+}

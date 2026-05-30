@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Patient Monitor</title>
+    <style>
+        :root {
+            --bg-primary: #0F172A;
+            --bg-secondary: #1E293B;
+            --bg-card: rgba(255,255,255,0.06);
+            --border-card: rgba(255,255,255,0.1);
+            --blue-primary: #38BDF8;
+            --lavender: #C084FC;
+            --green: #10B981;
+            --amber: #F59E0B;
+            --red: #EF4444;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+        .container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a2744 100%);
+            padding: 20px 30px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { font-size: 22px; background: linear-gradient(135deg, var(--blue-primary), var(--lavender)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        header p { color: var(--text-secondary); font-size: 12px; }
+        .header-right { display: flex; gap: 15px; align-items: center; }
+        .alert-bell { position: relative; cursor: pointer; font-size: 24px; padding: 10px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-card); transition: all 0.3s; }
+        .alert-bell:hover { border-color: var(--red); }
+        .alert-bell.active { border-color: var(--red); animation: bell-shake 0.5s infinite; }
+        @keyframes bell-shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(15deg); } 75% { transform: rotate(-15deg); } }
+        .alert-count { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 11px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .alert-badge-none { display: none; }
+        .total-patients { background: var(--bg-card); padding: 8px 16px; border-radius: 20px; font-size: 14px; color: var(--blue-primary); }
+
+        /* Emergency Alerts Section */
+        .emergency-section {
+            background: linear-gradient(135deg, rgba(239,68,68,0.15) 0%, rgba(239,68,68,0.05) 100%);
+            border: 2px solid rgba(239,68,68,0.4);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .emergency-section.active { display: block; }
+        .emergency-section h2 { color: var(--red); margin-bottom: 15px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+        .emergency-section h2 span { animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .emergency-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 15px; }
+        .emergency-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 16px;
+            border-left: 4px solid var(--red);
+            animation: emergencyPulse 2s infinite;
+        }
+        @keyframes emergencyPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 20px 5px rgba(239,68,68,0.2); } }
+        .emergency-card .patient-name { font-size: 18px; font-weight: bold; color: var(--red); margin-bottom: 8px; }
+        .emergency-card .patient-id { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+        .emergency-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+        .emergency-stat { background: var(--bg-primary); padding: 10px; border-radius: 8px; text-align: center; }
+        .emergency-stat label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; }
+        .emergency-stat span { font-size: 16px; font-weight: bold; }
+        .emergency-stat.critical span { color: var(--red); }
+        .emergency-causes { margin-bottom: 12px; }
+        .cause-tag { display: inline-block; background: rgba(239,68,68,0.3); color: var(--red); padding: 4px 10px; border-radius: 20px; font-size: 11px; margin-right: 6px; }
+        .emergency-actions { display: flex; gap: 10px; }
+        .emergency-btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.3s; }
+        .emergency-btn.respond { background: linear-gradient(135deg, var(--red), #dc2626); color: white; }
+        .emergency-btn.acknowledge { background: linear-gradient(135deg, var(--amber), #fbbf24); color: black; }
+        .emergency-btn.dismiss { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-card); }
+        .emergency-btn:hover { transform: scale(1.05); }
+
+        /* Patient Grid */
+        .patient-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .patient-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 18px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .patient-card:hover { border-color: var(--blue-primary); transform: translateY(-2px); }
+        .patient-card.emergency { border-color: var(--red); background: linear-gradient(135deg, rgba(239,68,68,0.1), var(--bg-card)); }
+
+        .patient-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .patient-name { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .patient-id { font-size: 11px; color: var(--blue-primary); background: rgba(56,189,248,0.1); padding: 3px 8px; border-radius: 10px; }
+        .patient-id.emergency { background: rgba(239,68,68,0.2); color: var(--red); animation: pulse 1s infinite; }
+
+        .patient-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .info-item { background: var(--bg-primary); padding: 8px 10px; border-radius: 8px; }
+        .info-item label { font-size: 9px; color: var(--text-secondary); text-transform: uppercase; display: block; }
+        .info-item span { font-size: 13px; font-weight: 500; }
+
+        .patient-conditions { margin-bottom: 12px; }
+        .condition-tag { display: inline-block; background: rgba(192,132,252,0.2); color: var(--lavender); padding: 3px 10px; border-radius: 15px; font-size: 10px; margin-right: 5px; margin-bottom: 3px; }
+        .condition-tag.risk { background: rgba(245,158,11,0.2); color: var(--amber); }
+
+        .patient-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); padding-top: 10px; border-top: 1px solid var(--border-card); }
+        .patient-meta span { display: flex; align-items: center; gap: 4px; }
+
+        .bpm-indicator { margin-top: 10px; }
+        .bpm-label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 5px; }
+        .bpm-bar { height: 6px; background: var(--bg-primary); border-radius: 3px; overflow: hidden; }
+        .bpm-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .bpm-bar-fill.low { background: var(--green); }
+        .bpm-bar-fill.normal { background: var(--blue-primary); }
+        .bpm-bar-fill.high { background: var(--amber); }
+        .bpm-bar-fill.critical { background: var(--red); }
+
+        .no-emergency { text-align: center; padding: 40px; color: var(--text-secondary); background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-card); }
+        .no-emergency .icon { font-size: 40px; margin-bottom: 10px; color: var(--green); }
+
+        .toggle-emergency-btn {
+            background: linear-gradient(135deg, var(--red), #dc2626);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .toggle-emergency-btn:hover { transform: scale(1.05); }
+
+        /* Patient Detail Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-card);
+        }
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+        }
+        .modal-header h2 { font-size: 20px; color: var(--blue-primary); }
+        .modal-close { background: none; border: none; color: var(--text-secondary); font-size: 28px; cursor: pointer; padding: 5px; }
+        .modal-close:hover { color: var(--red); }
+        .modal-body { padding: 24px; }
+
+        .detail-section { margin-bottom: 24px; }
+        .detail-section h3 { font-size: 14px; color: var(--lavender); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border-card); padding-bottom: 8px; }
+
+        .detail-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .detail-card { background: var(--bg-primary); border-radius: 12px; padding: 14px; text-align: center; }
+        .detail-card label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px; }
+        .detail-card span { font-size: 16px; font-weight: 600; }
+        .detail-card span.high { color: var(--amber); }
+        .detail-card span.critical { color: var(--red); }
+
+        .causal-analysis { background: var(--bg-primary); border-radius: 12px; padding: 16px; }
+        .causal-item { display: flex; align-items: flex-start; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-card); }
+        .causal-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+        .causal-icon { font-size: 20px; margin-right: 12px; }
+        .causal-content { flex: 1; }
+        .causal-content h4 { font-size: 14px; color: var(--text-primary); margin-bottom: 4px; }
+        .causal-content p { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+        .causal-factor { display: inline-block; background: rgba(56,189,248,0.2); color: var(--blue-primary); padding: 2px 10px; border-radius: 12px; font-size: 11px; margin-right: 5px; }
+        .causal-factor.risk { background: rgba(239,68,68,0.2); color: var(--red); }
+
+        .bpm-chart { background: var(--bg-primary); border-radius: 12px; padding: 16px; }
+        .chart-container { display: flex; align-items: flex-end; gap: 4px; height: 80px; margin-top: 12px; }
+        .chart-bar { flex: 1; background: var(--blue-primary); border-radius: 3px 3px 0 0; min-height: 10px; transition: all 0.3s; }
+        .chart-bar.low { background: var(--green); }
+        .chart-bar.normal { background: var(--blue-primary); }
+        .chart-bar.high { background: var(--amber); }
+        .chart-bar.critical { background: var(--red); }
+        .chart-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: var(--text-secondary); }
+
+        .timeline { background: var(--bg-primary); border-radius: 12px; padding: 16px; }
+        .timeline-item { display: flex; margin-bottom: 12px; position: relative; padding-left: 20px; }
+        .timeline-item::before { content: ''; position: absolute; left: 5px; top: 8px; width: 8px; height: 8px; background: var(--blue-primary); border-radius: 50%; }
+        .timeline-item::after { content: ''; position: absolute; left: 8px; top: 20px; width: 2px; height: calc(100% - 12px); background: var(--border-card); }
+        .timeline-item:last-child::after { display: none; }
+        .timeline-date { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+        .timeline-text { font-size: 13px; color: var(--text-primary); }
+        .timeline-item.emergency::before { background: var(--red); }
+
+        .condition-detail { background: var(--bg-primary); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+        .condition-detail h4 { font-size: 14px; color: var(--lavender); margin-bottom: 8px; }
+        .condition-detail p { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+        .condition-detail .risk-level { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; margin-top: 6px; }
+        .risk-level.high { background: rgba(239,68,68,0.2); color: var(--red); }
+        .risk-level.medium { background: rgba(245,158,11,0.2); color: var(--amber); }
+        .risk-level.low { background: rgba(16,185,129,0.2); color: var(--green); }
+
+        .contact-info { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .contact-card { background: var(--bg-primary); border-radius: 12px; padding: 14px; }
+        .contact-card label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px; }
+        .contact-card span { font-size: 13px; color: var(--text-primary); }
+        .contact-card .name { font-size: 14px; font-weight: 600; color: var(--blue-primary); }
+
+        /* Chat Panel */
+        .chat-panel {
+            background: var(--bg-primary);
+            border-top: 1px solid var(--border-card);
+            max-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: var(--blue-primary);
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            max-height: 250px;
+        }
+        .chat-message { margin-bottom: 12px; }
+        .chat-message.user { text-align: right; }
+        .chat-message.assistant { text-align: left; }
+        .chat-bubble {
+            display: inline-block;
+            padding: 10px 14px;
+            border-radius: 12px;
+            max-width: 85%;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .chat-message.user .chat-bubble {
+            background: linear-gradient(135deg, var(--blue-primary), var(--lavender));
+            color: var(--bg-primary);
+        }
+        .chat-message.assistant .chat-bubble {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-card);
+        }
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding: 12px 16px;
+            border-top: 1px solid var(--border-card);
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        .chat-input-area input:focus { outline: none; border-color: var(--blue-primary); }
+        .chat-input-area button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--blue-primary), var(--lavender));
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-primary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .chat-input-area button:hover { transform: scale(1.05); }
+        .chat-suggestions {
+            display: flex;
+            gap: 8px;
+            padding: 8px 16px 12px;
+            flex-wrap: wrap;
+        }
+        .chat-suggestions button {
+            padding: 6px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .chat-suggestions button:hover { border-color: var(--blue-primary); color: var(--blue-primary); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Patient Monitor Dashboard</h1>
+                <p>Real-time maternal health monitoring & emergency response</p>
+            </div>
+            <div class="header-right">
+                <span class="total-patients" id="totalPatients">20 Patients</span>
+                <button class="toggle-emergency-btn" onclick="toggleEmergencyView()">
+                    <span id="emergencyToggleIcon">🚨</span>
+                    <span id="emergencyToggleText">View Emergency Alerts</span>
+                </button>
+                <div class="alert-bell" id="alertBell">
+                    🔔
+                    <span class="alert-count alert-badge-none" id="alertCount">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Emergency Alerts Section -->
+        <div class="emergency-section" id="emergencySection">
+            <h2><span>🚨</span> Active Emergency Alerts</h2>
+            <div id="emergencyContainer">
+                <div class="no-emergency">
+                    <div class="icon">✓</div>
+                    <p>No active emergencies</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patient Grid -->
+        <div class="patient-grid" id="patientGrid"></div>
+    </div>
+
+    <!-- Patient Detail Modal -->
+    <div class="modal-overlay" id="patientModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalPatientName">Patient Details</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="chat-btn" id="chatToggleBtn" onclick="toggleChat()" style="background: linear-gradient(135deg, var(--blue-primary), var(--lavender)); color: var(--bg-primary); border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                        💬 Chat
+                    </button>
+                    <button class="modal-close" onclick="closeModal()">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content injected by JS -->
+            </div>
+            <!-- Chat Panel -->
+            <div class="chat-panel" id="chatPanel" style="display: none;">
+                <div class="chat-header">
+                    <span>💬 Chat about <span id="chatPatientName"></span></span>
+                    <button onclick="toggleChat()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px;">&times;</button>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Ask about this patient... e.g., 'Does she have fever?'" onkeypress="handleChatKey(event)">
+                    <button onclick="sendChatMessage()">Send</button>
+                </div>
+                <div class="chat-suggestions" id="chatSuggestions">
+                    <button onclick="askSuggestion('Does this patient have fever today?')">🤒 Fever?</button>
+                    <button onclick="askSuggestion('What is her current BPM?')">💓 BPM?</button>
+                    <button onclick="askSuggestion('Any medical conditions?')">🏥 Conditions?</button>
+                    <button onclick="askSuggestion('When is her next visit?')">📅 Visits?</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let patients = {};
+        let emergencyAlerts = [];
+        let emergencyViewActive = false;
+        let currentChatPatient = null;
+        let chatOpen = false;
+
+        async function loadData() {
+            const [patientsRes, alertsRes] = await Promise.all([
+                fetch('/api/patients'),
+                fetch('/api/emergency/alerts')
+            ]);
+            patients = await patientsRes.json();
+            const alertsData = await alertsRes.json();
+            emergencyAlerts = alertsData.alerts || [];
+
+            renderPatients();
+            updateAlertBell();
+
+            // Auto-show emergency section if there are active alerts
+            const hasActiveAlerts = emergencyAlerts.some(a => a.status === 'active');
+            const section = document.getElementById('emergencySection');
+            const icon = document.getElementById('emergencyToggleIcon');
+            const text = document.getElementById('emergencyToggleText');
+
+            if (hasActiveAlerts) {
+                section.classList.add('active');
+                icon.textContent = '📋';
+                text.textContent = 'Hide Emergency Alerts';
+                emergencyViewActive = true;
+                renderEmergencyAlerts();
+            } else {
+                section.classList.remove('active');
+            }
+        }
+
+        function toggleEmergencyView() {
+            emergencyViewActive = !emergencyViewActive;
+            const section = document.getElementById('emergencySection');
+            const icon = document.getElementById('emergencyToggleIcon');
+            const text = document.getElementById('emergencyToggleText');
+
+            if (emergencyViewActive) {
+                section.classList.add('active');
+                icon.textContent = '📋';
+                text.textContent = 'Hide Emergency Alerts';
+                renderEmergencyAlerts();
+            } else {
+                section.classList.remove('active');
+                icon.textContent = '🚨';
+                text.textContent = 'View Emergency Alerts';
+            }
+        }
+
+        function updateAlertBell() {
+            const countEl = document.getElementById('alertCount');
+            const bell = document.getElementById('alertBell');
+            const activeCount = emergencyAlerts.filter(a => a.status === 'active').length;
+
+            countEl.textContent = activeCount;
+            countEl.classList.toggle('alert-badge-none', activeCount === 0);
+            bell.classList.toggle('active', activeCount > 0);
+        }
+
+        function renderPatients() {
+            const grid = document.getElementById('patientGrid');
+            const totalEl = document.getElementById('totalPatients');
+            totalEl.textContent = `${Object.keys(patients).length} Patients`;
+
+            grid.innerHTML = Object.entries(patients).map(([id, p]) => {
+                const hasEmergency = emergencyAlerts.some(a => a.patient_id === id && a.status === 'active');
+                const latestBpm = p.bpm_history ? p.bpm_history[p.bpm_history.length - 1] : 0;
+                const bpmClass = getBpmClass(latestBpm);
+                const bpmPct = Math.min(100, (latestBpm / 120) * 100);
+
+                return `
+                <div class="patient-card ${hasEmergency ? 'emergency' : ''}" onclick="openPatientDetail('${id}')">
+                    <div class="patient-header">
+                        <div class="patient-name">${p.name}</div>
+                        <div class="patient-id ${hasEmergency ? 'emergency' : ''}">${id}${hasEmergency ? ' ⚠️' : ''}</div>
+                    </div>
+                    <div class="patient-info">
+                        <div class="info-item">
+                            <label>Age</label>
+                            <span>${p.age} years</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Blood Group</label>
+                            <span>${p.blood_group}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Pregnancy Week</label>
+                            <span>${p.pregnancy_week} weeks</span>
+                        </div>
+                        <div class="info-item">
+                            <label>EDD</label>
+                            <span>${formatDate(p.edd)}</span>
+                        </div>
+                    </div>
+                    <div class="patient-conditions">
+                        ${(p.conditions || []).map(c => `<span class="condition-tag ${isHighRisk(c) ? 'risk' : ''}">${c}</span>`).join('')}
+                        ${(p.conditions || []).length === 0 ? '<span class="condition-tag">No conditions</span>' : ''}
+                    </div>
+                    <div class="bpm-indicator">
+                        <div class="bpm-label">Latest BPM: ${latestBpm}</div>
+                        <div class="bpm-bar">
+                            <div class="bpm-bar-fill ${bpmClass}" style="width: ${bpmPct}%"></div>
+                        </div>
+                    </div>
+                    <div class="patient-meta">
+                        <span>📅 ${p.visits} visits</span>
+                        <span>Last: ${formatDate(p.last_visit)}</span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openPatientDetail(patientId) {
+            const p = patients[patientId];
+            if (!p) return;
+
+            currentChatPatient = patientId;
+            chatOpen = false;
+            document.getElementById('chatPanel').style.display = 'none';
+            document.getElementById('chatMessages').innerHTML = '';
+            document.getElementById('chatPatientName').textContent = p.name;
+
+            document.getElementById('modalPatientName').textContent = `${p.name} (${patientId})`;
+
+            const latestBpm = p.bpm_history ? p.bpm_history[p.bpm_history.length - 1] : 0;
+            const avgBpm = p.bpm_history ? Math.round(p.bpm_history.reduce((a,b) => a+b, 0) / p.bpm_history.length) : 0;
+            const bpmTrend = p.bpm_history ? analyzeTrend(p.bpm_history) : 'stable';
+            const riskLevel = calculateRiskLevel(p);
+
+            let causalAnalysis = generateCausalAnalysis(p, patientId);
+
+            const html = `
+                <div class="detail-section">
+                    <h3>📊 Current Status</h3>
+                    <div class="detail-grid">
+                        <div class="detail-card">
+                            <label>Current BPM</label>
+                            <span class="${latestBpm > 110 ? 'critical' : latestBpm > 90 ? 'high' : ''}">${latestBpm}</span>
+                        </div>
+                        <div class="detail-card">
+                            <label>Average BPM</label>
+                            <span>${avgBpm}</span>
+                        </div>
+                        <div class="detail-card">
+                            <label>Pregnancy Week</label>
+                            <span>${p.pregnancy_week}</span>
+                        </div>
+                        <div class="detail-card">
+                            <label>Risk Level</label>
+                            <span class="${riskLevel === 'High' ? 'critical' : riskLevel === 'Medium' ? 'high' : ''}">${riskLevel}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📈 BPM History Analysis</h3>
+                    <div class="bpm-chart">
+                        <div class="chart-container">
+                            ${(p.bpm_history || []).map((bpm, i) => {
+                                const cls = getBpmClass(bpm);
+                                const height = Math.max(10, (bpm / 130) * 100);
+                                return `<div class="chart-bar ${cls}" style="height: ${height}%" title="Reading ${i+1}: ${bpm} BPM"></div>`;
+                            }).join('')}
+                        </div>
+                        <div class="chart-labels">
+                            <span>First Visit</span>
+                            <span>Current: ${latestBpm} BPM</span>
+                            <span>Trend: ${bpmTrend}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>🔍 Causal Analysis & Risk Factors</h3>
+                    <div class="causal-analysis">
+                        ${causalAnalysis.map(c => `
+                            <div class="causal-item">
+                                <div class="causal-icon">${c.icon}</div>
+                                <div class="causal-content">
+                                    <h4>${c.title}</h4>
+                                    <p>${c.description}</p>
+                                    <div style="margin-top: 6px;">
+                                        ${(c.factors || []).map(f => `<span class="causal-factor ${f.risk ? 'risk' : ''}">${f.label}</span>`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>🏥 Medical Conditions</h3>
+                    ${(p.conditions || []).length === 0 ? '<div class="causal-analysis"><p style="color: var(--text-secondary); text-align: center;">No recorded medical conditions</p></div>' :
+                    (p.conditions || []).map(c => {
+                        const riskLvl = getConditionRiskLevel(c);
+                        return `
+                        <div class="condition-detail">
+                            <h4>${c}</h4>
+                            <p>${getConditionDescription(c)}</p>
+                            <span class="risk-level ${riskLvl}">${riskLvl} Risk</span>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div class="detail-section">
+                    <h3>📋 Visit Timeline</h3>
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-date">${formatDate(p.first_visit)}</div>
+                            <div class="timeline-text">First registration - Initial prenatal assessment</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-date">${formatDate(p.last_visit)} (${p.visits} total visits)</div>
+                            <div class="timeline-text">Most recent visit - ${p.notes || 'Routine checkup'}</div>
+                        </div>
+                        <div class="timeline-item ${p.pregnancy_week >= 36 ? 'emergency' : ''}">
+                            <div class="timeline-date">${formatDate(p.edd)} (EDD)</div>
+                            <div class="timeline-text">Expected delivery date ${p.pregnancy_week >= 36 ? '- APPROACHING' : ''}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📞 Emergency Contact</h3>
+                    <div class="contact-info">
+                        <div class="contact-card">
+                            <label>Patient Phone</label>
+                            <span>${p.phone}</span>
+                        </div>
+                        <div class="contact-card">
+                            <label>Emergency Contact</label>
+                            <span class="name">${p.emergency_name}</span>
+                            <span>${p.emergency_contact}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📝 Clinical Notes</h3>
+                    <div class="causal-analysis">
+                        <p>${p.notes || 'No additional clinical notes available.'}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modalBody').innerHTML = html;
+            document.getElementById('patientModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('patientModal').classList.remove('active');
+            chatOpen = false;
+        }
+
+        function toggleChat() {
+            const panel = document.getElementById('chatPanel');
+            chatOpen = !chatOpen;
+            if (chatOpen) {
+                panel.style.display = 'flex';
+                document.getElementById('chatInput').focus();
+            } else {
+                panel.style.display = 'none';
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message || !currentChatPatient) return;
+
+            // Add user message
+            addChatMessage('user', message);
+            input.value = '';
+
+            // Send to server
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: currentChatPatient,
+                        message: message
+                    })
+                });
+                const data = await res.json();
+                addChatMessage('assistant', data.response);
+            } catch (err) {
+                addChatMessage('assistant', 'Error: Could not get response. Please try again.');
+            }
+        }
+
+        function addChatMessage(role, content) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `chat-message ${role}`;
+            div.innerHTML = `<div class="chat-bubble">${content}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function askSuggestion(question) {
+            document.getElementById('chatInput').value = question;
+            sendChatMessage();
+        }
+
+        function handleChatKey(e) {
+            if (e.key === 'Enter') sendChatMessage();
+        }
+
+        function generateCausalAnalysis(p, patientId) {
+            let analysis = [];
+            const latestBpm = p.bpm_history ? p.bpm_history[p.bpm_history.length - 1] : 0;
+            const avgBpm = p.bpm_history ? Math.round(p.bpm_history.reduce((a,b) => a+b, 0) / p.bpm_history.length) : 0;
+
+            // High BPM analysis
+            if (latestBpm > 100) {
+                analysis.push({
+                    icon: '💓',
+                    title: 'Elevated Heart Rate Detected',
+                    description: `Current BPM (${latestBpm}) is above normal range (>100). This could indicate stress, anxiety, pain, or physiological strain. Trend analysis shows ${latestBpm > avgBpm ? 'increasing' : 'stable'} pattern over ${p.visits} visits.`,
+                    factors: [
+                        { label: 'BPM ' + latestBpm, risk: true },
+                        { label: 'Pregnancy week ' + p.pregnancy_week, risk: p.pregnancy_week > 32 },
+                        { label: p.blood_group, risk: ['AB+', 'A-', 'O-'].includes(p.blood_group) }
+                    ]
+                });
+            }
+
+            // Age-related risks
+            if (p.age > 34) {
+                analysis.push({
+                    icon: '👩',
+                    title: 'Advanced Maternal Age Risk',
+                    description: `Patient age (${p.age}) increases risk for gestational hypertension, preeclampsia, and chromosomal abnormalities. Requires enhanced monitoring and more frequent checkups.`,
+                    factors: [
+                        { label: 'Age: ' + p.age, risk: true },
+                        { label: 'High-risk category', risk: true },
+                        { label: 'Consider additional screening', risk: false }
+                    ]
+                });
+            }
+
+            // Condition-based analysis
+            (p.conditions || []).forEach(condition => {
+                if (condition.toLowerCase().includes('preclampsia') || condition.toLowerCase().includes('hypertension')) {
+                    analysis.push({
+                        icon: '⚠️',
+                        title: 'Blood Pressure Condition Monitoring',
+                        description: `History of ${condition}. Patient's BP history shows average of ${avgBpm} BPM. ${latestBpm > 90 ? 'Current readings warrant close monitoring.' : 'Readings have been relatively stable.'}`,
+                        factors: [
+                            { label: 'Gestational Hypertension', risk: true },
+                            { label: 'BP monitoring required', risk: true },
+                            { label: 'Medication review needed', risk: false }
+                        ]
+                    });
+                }
+                if (condition.toLowerCase().includes('diabetes')) {
+                    analysis.push({
+                        icon: '🩺',
+                        title: 'Gestational Diabetes Management',
+                        description: 'Glucose levels need monitoring. Diet control and possible insulin therapy may be required. Increased risk of macrosomia.',
+                        factors: [
+                            { label: 'Glucose monitoring', risk: true },
+                            { label: 'Diet control', risk: false },
+                            { label: 'Fetal weight monitoring', risk: false }
+                        ]
+                    });
+                }
+                if (condition.toLowerCase().includes('twin')) {
+                    analysis.push({
+                        icon: '👶👶',
+                        title: 'Twin Pregnancy - Higher Risk',
+                        description: 'Twin pregnancy increases risk of preterm birth, preeclampsia, and growth discordance. Enhanced surveillance recommended.',
+                        factors: [
+                            { label: 'Twin gestation', risk: true },
+                            { label: 'Preterm risk', risk: true },
+                            { label: 'Growth monitoring', risk: true }
+                        ]
+                    });
+                }
+                if (condition.toLowerCase().includes('anemia')) {
+                    analysis.push({
+                        icon: '🩸',
+                        title: 'Anemia - Reduced Oxygen Capacity',
+                        description: 'Iron deficiency can lead to fatigue, increased infection risk, and fetal growth restrictions. Iron supplementation recommended.',
+                        factors: [
+                            { label: 'Low hemoglobin risk', risk: true },
+                            { label: 'Iron supplement needed', risk: false },
+                            { label: 'Dietary adjustment', risk: false }
+                        ]
+                    });
+                }
+            });
+
+            // Pregnancy stage analysis
+            if (p.pregnancy_week >= 36) {
+                analysis.push({
+                    icon: '🎯',
+                    title: 'Term Pregnancy - Delivery Preparation',
+                    description: `Patient is at ${p.pregnancy_week} weeks. Signs of labor should be monitored. Emergency contact ready. Previous visits: ${p.visits}`,
+                    factors: [
+                        { label: 'Ready for delivery', risk: false },
+                        { label: 'EDC: ' + formatDate(p.edd), risk: false },
+                        { label: 'Emergency contact prepared', risk: false }
+                    ]
+                });
+            } else if (p.pregnancy_week >= 28) {
+                analysis.push({
+                    icon: '📅',
+                    title: 'Third Trimester Monitoring',
+                    description: 'Entering critical period for preeclampsia and fetal growth monitoring. Regular appointments every 2 weeks recommended.',
+                    factors: [
+                        { label: 'Week ' + p.pregnancy_week, risk: false },
+                        { label: 'Growth scan recommended', risk: false },
+                        { label: 'BP check bi-weekly', risk: true }
+                    ]
+                });
+            }
+
+            // Default if no specific risks
+            if (analysis.length === 0) {
+                analysis.push({
+                    icon: '✅',
+                    title: 'Healthy Pregnancy Progress',
+                    description: `No major risk factors identified. ${p.visits} visits recorded with stable BPM trend. Continue routine prenatal care.`,
+                    factors: [
+                        { label: 'Low risk pregnancy', risk: false },
+                        { label: 'Normal BPM trend', risk: false },
+                        { label: 'Routine care', risk: false }
+                    ]
+                });
+            }
+
+            return analysis;
+        }
+
+        function calculateRiskLevel(p) {
+            let riskScore = 0;
+            if (p.age > 34) riskScore += 2;
+            if (p.pregnancy_week > 36) riskScore += 1;
+            if (p.bpm_history && p.bpm_history[p.bpm_history.length - 1] > 100) riskScore += 2;
+
+            (p.conditions || []).forEach(c => {
+                if (['Previous C-Section', 'Preeclampsia History', 'Twin Pregnancy', 'Previous Stillbirth', 'Cervical Insufficiency', 'Placenta Previa'].some(h => c.toLowerCase().includes(h.toLowerCase()))) {
+                    riskScore += 3;
+                } else {
+                    riskScore += 1;
+                }
+            });
+
+            if (riskScore >= 5) return 'High';
+            if (riskScore >= 2) return 'Medium';
+            return 'Low';
+        }
+
+        function getConditionRiskLevel(condition) {
+            const highRisk = ['Previous C-Section', 'Preeclampsia History', 'Twin Pregnancy', 'Previous Stillbirth', 'Cervical Insufficiency', 'Placenta Previa'];
+            const mediumRisk = ['Gestational Diabetes', 'Gestational Hypertension', 'Advanced Maternal Age', 'Obesity', 'G6PD Deficiency'];
+
+            if (highRisk.some(h => condition.toLowerCase().includes(h.toLowerCase()))) return 'high';
+            if (mediumRisk.some(h => condition.toLowerCase().includes(h.toLowerCase()))) return 'medium';
+            return 'low';
+        }
+
+        function getConditionDescription(condition) {
+            const descriptions = {
+                'Gestational Hypertension': 'High blood pressure developing after 20 weeks of pregnancy. Requires BP monitoring and possibly medication.',
+                'Anemia': 'Iron deficiency causing fatigue and weakness. May affect fetal development if severe.',
+                'Gestational Diabetes': 'High blood sugar during pregnancy. Requires diet control and possibly insulin.',
+                'Previous C-Section': 'Prior surgical delivery. Vaginal birth may be possible depending on circumstances.',
+                'Twin Pregnancy': 'Two fetuses. Higher risk of preterm delivery and preeclampsia.',
+                'Advanced Maternal Age': 'Age 35+. Increased risk for complications requiring enhanced monitoring.',
+                'Hypothyroidism': 'Underactive thyroid. Medication adjustment often needed during pregnancy.',
+                'Placenta Previa': 'Placenta covers cervix. Activity restriction and possibly bed rest recommended.',
+                'Preeclampsia History': 'Prior history. Current BP monitoring essential. Signs include headache, vision changes.',
+                'Twin Pregnancy': 'Two fetuses. Requires more frequent monitoring and higher caloric intake.',
+                'G6PD Deficiency': 'Enzyme deficiency. Avoid certain medications and foods like fava beans.',
+                'Asthma': 'Respiratory condition. Inhaler use fine during pregnancy. Attack risk during labor.',
+                'Previous Stillbirth': 'History of loss. Enhanced monitoring and emotional support needed.',
+                'Cervical Insufficiency': 'Weak cervix. Cerclage stitch may be placed. Bed rest sometimes needed.',
+                'Vitamin D Deficiency': 'Low vitamin D. Supplement recommended. Affects bone development.',
+                'Thyroid Disorder': 'Thyroid imbalance. Medication adjustment needed during pregnancy.',
+                'Depression History': 'Mental health consideration. Postpartum support planning important.',
+                'Obesity': 'Higher complication risk. Enhanced monitoring of BP and glucose.',
+                'Iron Deficiency': 'Low iron levels. Iron supplementation and dietary changes recommended.',
+                'Rhesus Negative': 'Blood type incompatibility. Anti-D injection at 28 weeks prevents complications.'
+            };
+
+            for (let key in descriptions) {
+                if (condition.toLowerCase().includes(key.toLowerCase())) {
+                    return descriptions[key];
+                }
+            }
+            return 'Monitor condition during prenatal visits. Report any unusual symptoms.';
+        }
+
+        function analyzeTrend(history) {
+            if (history.length < 3) return 'Insufficient data';
+            const first = history.slice(0, Math.floor(history.length/2));
+            const last = history.slice(Math.floor(history.length/2));
+            const avgFirst = first.reduce((a,b) => a+b, 0) / first.length;
+            const avgLast = last.reduce((a,b) => a+b, 0) / last.length;
+            const diff = avgLast - avgFirst;
+            if (diff > 5) return 'Increasing';
+            if (diff < -5) return 'Decreasing';
+            return 'Stable';
+        }
+
+        function getBpmClass(bpm) {
+            if (bpm < 70) return 'low';
+            if (bpm <= 90) return 'normal';
+            if (bpm <= 110) return 'high';
+            return 'critical';
+        }
+
+        function isHighRisk(condition) {
+            const highRisk = ['Previous C-Section', 'Preeclampsia History', 'Twin Pregnancy', 'Advanced Maternal Age', 'Previous Stillbirth', 'Cervical Insufficiency', 'Placenta Previa'];
+            return highRisk.some(h => condition.toLowerCase().includes(h.toLowerCase()));
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function renderEmergencyAlerts() {
+            const container = document.getElementById('emergencyContainer');
+            const activeAlerts = emergencyAlerts.filter(a => a.status === 'active');
+
+            if (activeAlerts.length === 0) {
+                container.innerHTML = `
+                    <div class="no-emergency">
+                        <div class="icon">✓</div>
+                        <p>No active emergencies</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="emergency-grid">
+                    ${activeAlerts.map(alert => `
+                        <div class="emergency-card">
+                            <div class="patient-name">${alert.patient_name || 'Unknown Patient'}</div>
+                            <div class="patient-id">${alert.patient_id || 'N/A'} - ${alert.type || 'maternal'} emergency</div>
+                            <div class="emergency-stats">
+                                <div class="emergency-stat ${alert.bpm > 110 ? 'critical' : ''}">
+                                    <label>BPM</label>
+                                    <span>${alert.bpm || 0}</span>
+                                </div>
+                                <div class="emergency-stat">
+                                    <label>Week</label>
+                                    <span>${alert.pregnancy_week || 0}</span>
+                                </div>
+                                <div class="emergency-stat">
+                                    <label>Confidence</label>
+                                    <span>${alert.confidence?.maternal || 0}%</span>
+                                </div>
+                            </div>
+                            <div class="emergency-causes">
+                                ${(alert.causes || []).map(c => `<span class="cause-tag">${c.condition || c}</span>`).join('')}
+                            </div>
+                            <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">${alert.message || ''}</p>
+                            <div class="emergency-actions">
+                                <button class="emergency-btn respond" onclick="respondToEmergency('${alert.id}')">🚨 Respond</button>
+                                <button class="emergency-btn acknowledge" onclick="acknowledgeAlert('${alert.id}')">✓ Acknowledge</button>
+                                <button class="emergency-btn dismiss" onclick="dismissAlert('${alert.id}')">✕ Dismiss</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        async function acknowledgeAlert(alertId) {
+            await fetch(`/api/emergency/alerts/${alertId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'acknowledged' })
+            });
+            loadData();
+        }
+
+        async function dismissAlert(alertId) {
+            await fetch(`/api/emergency/alerts/${alertId}`, { method: 'DELETE' });
+            loadData();
+        }
+
+        function respondToEmergency(alertId) {
+            alert(`🚨 EMERGENCY RESPONSE ACTIVATED\n\nAlert ID: ${alertId}\n\nActions:\n• Contacting nearest emergency unit\n• Alerting on-call doctor\n• Activating ambulance dispatch`);
+        }
+
+        // Close modal on outside click
+        document.getElementById('patientModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Load data on start
+        loadData();
+
+        // Refresh every 5 seconds
+        setInterval(loadData, 5000);
+
+        // Debug: log when alerts are loaded
+        window.testAlertLoad = function() {
+            console.log('emergencyAlerts:', emergencyAlerts.length);
+            console.log('activeAlerts:', emergencyAlerts.filter(a => a.status === 'active').length);
+            renderEmergencyAlerts();
+        }
+    </script>
+</body>
+</html>

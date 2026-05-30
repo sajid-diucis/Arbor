@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Main Agent - Intent Engine</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Main Agent</h1>
+            <p>Intent Identification & Decision Engine</p>
+        </header>
+
+        <div class="status-bar">
+            <span class="status-dot"></span>
+            <span id="api-status">Testing API...</span>
+        </div>
+
+        <div class="main-layout">
+            <!-- Intent Query Panel -->
+            <div class="query-panel">
+                <h2>Intent Identification</h2>
+                <textarea id="query-input" placeholder="What would you like to do? (e.g., 'Book a ride to Dhanmondi', 'Order some food', 'I need medicines')"></textarea>
+                <button onclick="identifyIntent()">Identify Intent</button>
+                <button onclick="fullQuery()" class="secondary">Full Query (Analyze + Decision)</button>
+
+                <div id="intent-result" class="result-area">
+                    <div class="placeholder">Intent analysis will appear here...</div>
+                </div>
+            </div>
+
+            <!-- Registry + Logs Panel -->
+            <div class="agents-panel">
+                <h2>API Registry</h2>
+                <div id="registry-list" class="registry-list"></div>
+
+                <h2>Recent Decisions</h2>
+                <div id="decisions-list" class="decisions-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadStatus() {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            document.getElementById('api-status').textContent = `Online - ${data.apis_registered} APIs registered`;
+        }
+
+        async function loadRegistry() {
+            const res = await fetch('/api/registry');
+            const reg = await res.json();
+            const list = document.getElementById('registry-list');
+
+            list.innerHTML = Object.entries(reg).map(([key, api]) => `
+                <div class="registry-item">
+                    <div class="reg-header">
+                        <span class="reg-name">${api.name}</span>
+                        <span class="reg-endpoints">${Object.keys(api.endpoints).length} endpoints</span>
+                    </div>
+                    <div class="reg-intents">
+                        ${(api.intents || []).slice(0, 3).map(i => `<span class="intent-tag">${i}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadDecisions() {
+            const res = await fetch('/api/decisions?count=10');
+            const decisions = await res.json();
+            const list = document.getElementById('decisions-list');
+
+            if (!decisions.length) {
+                list.innerHTML = '<div class="empty">No decisions yet</div>';
+                return;
+            }
+
+            list.innerHTML = decisions.map(d => `
+                <div class="decision-item ${d.confidence}">
+                    <div class="decision-query">${d.query}</div>
+                    <div class="decision-result">
+                        <span class="decision-intent">${d.intent}</span>
+                        <span class="decision-api">${d.api || 'None'}</span>
+                        <span class="decision-conf">${d.confidence}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function identifyIntent() {
+            const query = document.getElementById('query-input').value.trim();
+            if (!query) return;
+
+            const resultArea = document.getElementById('intent-result');
+            resultArea.innerHTML = '<div class="loading">Analyzing intent...</div>';
+
+            try {
+                const res = await fetch('/api/intent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    resultArea.innerHTML = `
+                        <div class="intent-analysis">
+                            <div class="intent-row">
+                                <span class="label">Intent:</span>
+                                <span class="value">${data.intent || 'Unknown'}</span>
+                            </div>
+                            <div class="intent-row">
+                                <span class="label">API Selected:</span>
+                                <span class="value api">${data.api_selected || 'None'}</span>
+                            </div>
+                            <div class="intent-row">
+                                <span class="label">Confidence:</span>
+                                <span class="value conf-${data.confidence}">${data.confidence || 'low'}</span>
+                            </div>
+                            <div class="intent-row reasoning">
+                                <span class="label">Reasoning:</span>
+                                <span class="value">${data.reasoning || '-'}</span>
+                            </div>
+                            <div class="intent-row">
+                                <span class="label">Parameters Needed:</span>
+                                <span class="value">${(data.parameters_needed || []).join(', ') || 'None'}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultArea.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                }
+            } catch (err) {
+                resultArea.innerHTML = `<div class="error">Error: ${err.message}</div>`;
+            }
+
+            loadDecisions();
+        }
+
+        async function fullQuery() {
+            const query = document.getElementById('query-input').value.trim();
+            if (!query) return;
+
+            const resultArea = document.getElementById('intent-result');
+            resultArea.innerHTML = '<div class="loading">Processing full query...</div>';
+
+            try {
+                const res = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, auto_execute: false })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    resultArea.innerHTML = `
+                        <div class="intent-analysis">
+                            <div class="query-display">"${query}"</div>
+                            <div class="intent-row">
+                                <span class="label">Detected Intent:</span>
+                                <span class="value">${data.intent || 'Unknown'}</span>
+                            </div>
+                            <div class="intent-row">
+                                <span class="label">Selected API:</span>
+                                <span class="value api">${data.api_selected || 'None'}</span>
+                            </div>
+                            <div class="intent-row">
+                                <span class="label">Confidence:</span>
+                                <span class="value conf-${data.confidence}">${data.confidence || 'low'}</span>
+                            </div>
+                            <div class="intent-row reasoning">
+                                <span class="label">Reasoning:</span>
+                                <span class="value">${data.reasoning || '-'}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultArea.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                }
+            } catch (err) {
+                resultArea.innerHTML = `<div class="error">Error: ${err.message}</div>`;
+            }
+
+            loadDecisions();
+        }
+
+        // Test API on load
+        fetch('/api/test').then(r => r.json()).then(d => {
+            document.getElementById('api-status').textContent = d.success ? 'API Connected' : 'API Error';
+        }).catch(() => {
+            document.getElementById('api-status').textContent = 'API Offline';
+        });
+
+        loadStatus();
+        loadRegistry();
+        loadDecisions();
+        setInterval(loadDecisions, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent - Bengali AI Assistant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-primary: #0F172A;
+            --bg-secondary: #1E293B;
+            --bg-card: rgba(255,255,255,0.06);
+            --border-card: rgba(255,255,255,0.1);
+            --blue-primary: #38BDF8;
+            --lavender: #C084FC;
+            --green: #10B981;
+            --amber: #F59E0B;
+            --red: #EF4444;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+        .container { max-width: 700px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a2744 100%);
+            padding: 20px 30px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-card);
+            text-align: center;
+        }
+        header h1 { font-size: 22px; background: linear-gradient(135deg, var(--blue-primary), var(--lavender)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        header p { color: var(--text-secondary); font-size: 13px; margin-top: 5px; }
+
+        /* Pre-call Setup */
+        .setup-section {
+            text-align: center;
+            padding: 50px 40px;
+            background: linear-gradient(135deg, rgba(16,185,129,0.1) 0%, rgba(16,185,129,0.05) 100%);
+            border: 2px solid rgba(16,185,129,0.3);
+            border-radius: 24px;
+            margin-bottom: 24px;
+        }
+        .setup-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--lavender), var(--blue-primary));
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            animation: avatarPulse 2s infinite;
+        }
+        @keyframes avatarPulse {
+            0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(192,132,252,0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px 10px rgba(192,132,252,0.2); }
+        }
+        .setup-btn {
+            background: linear-gradient(135deg, var(--green), #059669);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 20px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        .setup-btn:hover { transform: scale(1.05); box-shadow: 0 10px 40px rgba(16,185,129,0.5); }
+        .setup-btn:disabled { background: var(--bg-secondary); cursor: not-allowed; transform: none; }
+
+        /* Live Call Interface */
+        .call-container {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        .call-container.active { display: block; }
+
+        /* Call Header */
+        .call-header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a2744 100%);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-card);
+        }
+        .caller-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--lavender), var(--blue-primary));
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 45px;
+            position: relative;
+        }
+        .caller-avatar::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--green);
+            border: 3px solid var(--bg-secondary);
+        }
+        .caller-name { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .caller-status { color: var(--text-secondary); font-size: 14px; }
+
+        /* Call Timer */
+        .call-timer {
+            background: var(--bg-secondary);
+            padding: 15px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            color: var(--green);
+            letter-spacing: 3px;
+        }
+
+        /* Waveform Visualization */
+        .waveform-container {
+            height: 80px;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 20px;
+        }
+        .wave-bar {
+            width: 6px;
+            height: 30px;
+            background: var(--blue-primary);
+            border-radius: 3px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(1) { animation-delay: 0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.5s; }
+        .wave-bar:nth-child(7) { animation-delay: 0.6s; }
+        .wave-bar:nth-child(8) { animation-delay: 0.7s; }
+        @keyframes wave {
+            0%,100% { height: 15px; }
+            50% { height: 60px; }
+        }
+        .waveform-container.listening .wave-bar { background: var(--green); animation-duration: 0.5s; }
+        .waveform-container.speaking .wave-bar { background: var(--lavender); animation-duration: 0.3s; }
+        .waveform-container.thinking .wave-bar { background: var(--amber); animation-duration: 1.5s; }
+        .waveform-container.idle .wave-bar { height: 10px; animation: none; }
+
+        /* State Indicator */
+        .state-indicator {
+            padding: 15px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .state-indicator.listening { background: rgba(16,185,129,0.2); color: var(--green); }
+        .state-indicator.speaking { background: rgba(192,132,252,0.2); color: var(--lavender); }
+        .state-indicator.thinking { background: rgba(245,158,11,0.2); color: var(--amber); }
+
+        /* Conversation Area */
+        .conversation-area {
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .transcript-entry {
+            margin-bottom: 15px;
+            animation: fadeInUp 0.3s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .transcript-entry.doctor {
+            text-align: right;
+        }
+        .transcript-entry .speaker { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+        .transcript-entry.doctor .speaker { color: var(--blue-primary); }
+        .transcript-entry.patient .speaker { color: var(--lavender); }
+        .transcript-text {
+            display: inline-block;
+            padding: 10px 16px;
+            border-radius: 16px;
+            font-size: 15px;
+            line-height: 1.5;
+            max-width: 85%;
+        }
+        .transcript-entry.doctor .transcript-text {
+            background: linear-gradient(135deg, var(--blue-primary), var(--lavender));
+            color: var(--bg-primary);
+            border-bottom-right-radius: 4px;
+        }
+        .transcript-entry.patient .transcript-text {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-card);
+            border-bottom-left-radius: 4px;
+        }
+        .audio-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .audio-indicator.playing { color: var(--green); }
+        .audio-bars {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+        }
+        .audio-bars span {
+            width: 3px;
+            height: 12px;
+            background: var(--green);
+            border-radius: 2px;
+            animation: audioBar 0.5s ease infinite alternate;
+        }
+        .audio-bars span:nth-child(1) { animation-delay: 0s; }
+        .audio-bars span:nth-child(2) { animation-delay: 0.15s; }
+        .audio-bars span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes audioBar {
+            from { height: 5px; }
+            to { height: 15px; }
+        }
+
+        /* Controls */
+        .call-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 25px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-card);
+        }
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mic-btn {
+            background: var(--bg-card);
+            border: 2px solid var(--border-card);
+            color: var(--text-primary);
+        }
+        .mic-btn:hover { border-color: var(--blue-primary); transform: scale(1.1); }
+        .mic-btn.recording {
+            background: var(--red);
+            border-color: var(--red);
+            color: white;
+            animation: pulse 1s infinite;
+        }
+        .end-btn {
+            background: linear-gradient(135deg, var(--red), #dc2626);
+            color: white;
+        }
+        .end-btn:hover { transform: scale(1.1); box-shadow: 0 8px 30px rgba(239,68,68,0.5); }
+
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        /* Patient Info Card */
+        .patient-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(192,132,252,0.2);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 24px;
+        }
+        .patient-card h3 { color: var(--lavender); margin-bottom: 12px; }
+        .patient-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .patient-info-item { background: var(--bg-secondary); padding: 10px; border-radius: 8px; }
+        .patient-info-item label { font-size: 10px; color: var(--text-secondary); display: block; }
+        .patient-info-item span { font-size: 13px; }
+
+        /* Latency Display */
+        .latency-display {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: var(--bg-secondary);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-card);
+        }
+        .latency-display span { color: var(--green); font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="latency-display">Latency: <span id="latencyValue">--</span>ms</div>
+
+    <div class="container">
+        <header>
+            <h1>🗣️ AI Voice Agent - Bengali Assistant</h1>
+            <p>Live voice conversation with Ayesha Begum (speech-impaired pregnant mother)</p>
+        </header>
+
+        <!-- Pre-call Setup -->
+        <div class="setup-section" id="setupSection">
+            <div class="setup-avatar">👩</div>
+            <h2 style="color: var(--lavender); margin-bottom: 10px;">আয়েশা বেগম (Ayesha Begum)</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 5px;">26 years • 29 weeks pregnant</p>
+            <p style="color: var(--text-secondary); font-size: 13px;">Speech-impaired • Dehydration • Belly pain</p>
+            <p style="color: var(--amber); font-size: 13px; margin-top: 15px;">⚠️ Speaks in Bengali with difficulty</p>
+            <button class="setup-btn" id="callBtn" onclick="startCall()">📞 START CALL</button>
+        </div>
+
+        <!-- Live Call Interface -->
+        <div class="call-container" id="callContainer">
+            <div class="call-header">
+                <div class="caller-avatar">👩</div>
+                <div class="caller-name">আয়েশা বেগম</div>
+                <div class="caller-status" id="callerStatus">Connecting...</div>
+            </div>
+
+            <div class="call-timer" id="callTimer">00:00</div>
+
+            <div class="waveform-container idle" id="waveform">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+            </div>
+
+            <div class="state-indicator" id="stateIndicator">Waiting</div>
+
+            <div class="conversation-area" id="conversationArea">
+                <!-- Transcript entries will be added here -->
+            </div>
+
+            <div class="call-controls">
+                <button class="control-btn mic-btn" id="micBtn" onclick="toggleMic()">🎤</button>
+                <button class="control-btn end-btn" onclick="endCall()">📴</button>
+            </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="patient-card">
+            <h3>👩 AI Patient Profile</h3>
+            <div class="patient-info">
+                <div class="patient-info-item">
+                    <label>Name</label>
+                    <span>আয়েশা বেগম (Ayesha Begum)</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Age</label>
+                    <span>26 Years</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Pregnancy</label>
+                    <span>29 Weeks</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Communication</label>
+                    <span>Speech-impaired (বাংলা)</span>
+                </div>
+                <div class="patient-info-item" style="grid-column: span 2;">
+                    <label>Current Issues</label>
+                    <span>Dehydration • Poor appetite • Belly pain • Fatigue</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Call State
+        let sessionId = null;
+        let callActive = false;
+        let callStartTime = null;
+        let timerInterval = null;
+        let isRecording = false;
+        let recognition = null;
+        let lastAudioPlayTime = 0;
+
+        // DOM Elements
+        const setupSection = document.getElementById('setupSection');
+        const callContainer = document.getElementById('callContainer');
+        const callerStatus = document.getElementById('callerStatus');
+        const callTimer = document.getElementById('callTimer');
+        const waveform = document.getElementById('waveform');
+        const stateIndicator = document.getElementById('stateIndicator');
+        const conversationArea = document.getElementById('conversationArea');
+        const micBtn = document.getElementById('micBtn');
+        const latencyValue = document.getElementById('latencyValue');
+
+        // Start Call
+        async function startCall() {
+            const callBtn = document.getElementById('callBtn');
+            callBtn.disabled = true;
+            callBtn.textContent = '⏳ Connecting...';
+
+            const startTime = Date.now();
+
+            try {
+                // Start session
+                const res = await fetch('/api/voice/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        symptoms: ['dehydration', 'poor appetite', 'belly pain', 'fatigue']
+                    })
+                });
+
+                const data = await res.json();
+                sessionId = data.session_id;
+
+                // Calculate latency
+                const latency = Date.now() - startTime;
+                latencyValue.textContent = latency;
+
+                // Switch UI
+                setupSection.style.display = 'none';
+                callContainer.classList.add('active');
+                callerStatus.textContent = 'Connected';
+
+                // Start call timer
+                callStartTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+
+                // Play welcome audio
+                if (data.audio_url) {
+                    setState('speaking', 'AI Patient Speaking...');
+                    playAudio(data.audio_url, () => {
+                        callActive = true;
+                        setState('idle', 'Ready');
+                        startListening();
+                    });
+                } else {
+                    // Show welcome text
+                    addTranscript('patient', data.welcome_message);
+                    callActive = true;
+                    setState('idle', 'Ready - Tap mic to speak');
+                }
+
+            } catch (err) {
+                console.error('Failed to start call:', err);
+                callBtn.disabled = false;
+                callBtn.textContent = '📞 RETRY CALL';
+                callerStatus.textContent = 'Connection failed';
+            }
+        }
+
+        // Update Timer
+        function updateTimer() {
+            if (!callStartTime) return;
+            const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            callTimer.textContent = `${mins}:${secs}`;
+        }
+
+        // Set State
+        function setState(state, text) {
+            waveform.className = `waveform-container ${state}`;
+            stateIndicator.className = `state-indicator ${state}`;
+            stateIndicator.textContent = text;
+            callerStatus.textContent = text;
+        }
+
+        // Add Transcript Entry
+        function addTranscript(speaker, text) {
+            const entry = document.createElement('div');
+            entry.className = `transcript-entry ${speaker}`;
+            entry.innerHTML = `
+                <div class="speaker">${speaker === 'doctor' ? '👨‍⚕️ Doctor' : '👩 আয়েশা'}</div>
+                <div class="transcript-text">${text}</div>
+            `;
+            conversationArea.appendChild(entry);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+        }
+
+        // Play Audio with callback
+        function playAudio(url, callback) {
+            if (!url) {
+                if (callback) callback();
+                return;
+            }
+
+            lastAudioPlayTime = Date.now();
+            const audio = new Audio(url);
+            audio.play();
+
+            audio.onended = () => {
+                if (callback) callback();
+            };
+
+            audio.onerror = () => {
+                if (callback) callback();
+            };
+        }
+
+        // Start Listening
+        function startListening() {
+            if (!callActive || !sessionId) return;
+
+            setState('listening', 'Listening...');
+            micBtn.classList.add('recording');
+
+            // Auto-start recognition
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                setState('idle', 'Mic input not supported - use text');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'bn-BD';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                if (transcript.trim()) {
+                    processDoctorMessage(transcript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                stopListening();
+            };
+
+            recognition.onend = () => {
+                stopListening();
+            };
+
+            recognition.start();
+        }
+
+        // Stop Listening
+        function stopListening() {
+            if (recognition) {
+                recognition.stop();
+                recognition = null;
+            }
+            micBtn.classList.remove('recording');
+        }
+
+        // Toggle Mic
+        function toggleMic() {
+            if (isRecording) {
+                stopListening();
+                isRecording = false;
+                setState('idle', 'Ready');
+            } else {
+                isRecording = true;
+                startListening();
+            }
+        }
+
+        // Process Doctor Message
+        async function processDoctorMessage(message) {
+            stopListening();
+            setState('thinking', 'Processing...');
+
+            // Add doctor transcript
+            addTranscript('doctor', message);
+
+            const startTime = Date.now();
+
+            try {
+                const res = await fetch('/api/voice/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        message: message
+                    })
+                });
+
+                const data = await res.json();
+                const latency = Date.now() - startTime;
+                latencyValue.textContent = latency;
+
+                if (data.success) {
+                    // Add patient response
+                    addTranscript('patient', data.patient_message);
+
+                    // Play audio response
+                    if (data.audio_url) {
+                        setState('speaking', 'AI Patient Speaking...');
+                        playAudio(data.audio_url, () => {
+                            setState('idle', 'Ready - Tap mic to speak');
+                            if (callActive) setTimeout(startListening, 500);
+                        });
+                    } else {
+                        setState('idle', 'Ready - Tap mic to speak');
+                        if (callActive) setTimeout(startListening, 500);
+                    }
+                } else {
+                    addTranscript('patient', 'আমি বুঝতে পারছি না... আবার বলুন...');
+                    setState('idle', 'Ready - Tap mic to speak');
+                    if (callActive) setTimeout(startListening, 1000);
+                }
+            } catch (err) {
+                console.error('Chat error:', err);
+                addTranscript('patient', 'সমস্যা হয়েছে... আবার চেষ্টা করুন...');
+                setState('idle', 'Error - Tap mic to retry');
+            }
+        }
+
+        // End Call
+        function endCall() {
+            stopListening();
+            callActive = false;
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            setState('idle', 'Call Ended');
+            callerStatus.textContent = 'Call ended';
+
+            // Show end UI
+            setTimeout(() => {
+                callContainer.classList.remove('active');
+                setupSection.style.display = 'block';
+                document.getElementById('callBtn').disabled = false;
+                document.getElementById('callBtn').textContent = '📞 CALL AGAIN';
+                callTimer.textContent = '00:00';
+                conversationArea.innerHTML = '';
+            }, 2000);
+        }
+
+        // Initialize
+        callActive = true;
+    </script>
+</body>
+</html>

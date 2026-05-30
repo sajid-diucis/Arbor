@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Shop</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Medicine Shop</h1>
+            <p>AI Agent Ordering System - Prescriptions Available</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Left: Categories + Medicines -->
+            <div class="left-panel">
+                <div class="filter-bar">
+                    <button class="filter-btn active" onclick="filterCategory('all')">All</button>
+                    <button class="filter-btn" onclick="filterCategory('rx')">Rx Only</button>
+                    <button class="filter-btn" onclick="filterCategory('otc')">OTC</button>
+                    <select id="category-select" onchange="filterByCategory(this.value)">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+
+                <div id="medicines-grid" class="medicines-grid"></div>
+            </div>
+
+            <!-- Right: Cart + Orders -->
+            <div class="right-panel">
+                <div class="cart-panel">
+                    <h2>Cart <span id="cart-count">(0)</span></h2>
+                    <div id="cart-items" class="cart-items">
+                        <div class="empty-cart">Add medicines to cart</div>
+                    </div>
+                    <div class="cart-totals">
+                        <div class="total-row"><span>Subtotal:</span><span id="cart-subtotal">৳0</span></div>
+                        <div class="total-row"><span>Delivery:</span><span id="cart-delivery">৳0</span></div>
+                        <div class="total-row grand"><span>Total:</span><span id="cart-total">৳0</span></div>
+                    </div>
+                    <div class="customer-fields">
+                        <input type="text" id="customer-name" placeholder="Customer Name" />
+                        <input type="text" id="customer-phone" placeholder="Phone Number" />
+                        <input type="text" id="customer-address" placeholder="Delivery Address" />
+                    </div>
+                    <div class="rx-notice" id="rx-notice" style="display:none">
+                        <span>⚠ Prescription required for selected items</span>
+                    </div>
+                    <textarea id="prescription" placeholder="Prescription (optional - paste or type)"></textarea>
+                    <button onclick="placeOrder()" class="checkout-btn">Place Order</button>
+                    <button onclick="clearCart()" class="clear-btn">Clear Cart</button>
+                </div>
+
+                <div class="orders-panel">
+                    <h2>Orders <span id="orders-count"></span></h2>
+                    <div id="orders-list" class="orders-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let medicines = {};
+        let categories = {};
+        let orders = [];
+        let cart = [];
+        let currentFilter = 'all';
+
+        async function loadData() {
+            const [medsRes, catsRes, ordersRes] = await Promise.all([
+                fetch('/api/medicines'),
+                fetch('/api/categories'),
+                fetch('/api/orders')
+            ]);
+            medicines = await medsRes.json();
+            categories = await catsRes.json();
+            orders = await ordersRes.json();
+
+            populateCategories();
+            renderMedicines();
+            renderCart();
+            renderOrders();
+        }
+
+        function populateCategories() {
+            const select = document.getElementById('category-select');
+            let options = '<option value="">All Categories</option>';
+            for (const [key, val] of Object.entries(categories)) {
+                options += `<option value="${key}">${val}</option>`;
+            }
+            select.innerHTML = options;
+        }
+
+        function filterCategory(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderMedicines();
+        }
+
+        function filterByCategory(cat) {
+            renderMedicines(cat);
+        }
+
+        function renderMedicines(categoryFilter) {
+            const grid = document.getElementById('medicines-grid');
+
+            let filtered = medicines;
+            if (currentFilter === 'rx') {
+                filtered = Object.fromEntries(Object.entries(medicines).filter(([,m]) => m.prescription));
+            } else if (currentFilter === 'otc') {
+                filtered = Object.fromEntries(Object.entries(medicines).filter(([,m]) => !m.prescription));
+            }
+            if (categoryFilter) {
+                filtered = Object.fromEntries(Object.entries(filtered).filter(([,m]) => m.category === categoryFilter));
+            }
+
+            if (Object.keys(filtered).length === 0) {
+                grid.innerHTML = '<div class="empty-meds">No medicines found</div>';
+                return;
+            }
+
+            grid.innerHTML = Object.entries(filtered).map(([id, m]) => `
+                <div class="medicine-card ${m.prescription ? 'rx' : 'otc'}">
+                    <div class="medicine-header">
+                        <span class="medicine-name">${m.name}</span>
+                        ${m.prescription ? '<span class="rx-badge">Rx</span>' : ''}
+                    </div>
+                    <div class="medicine-desc">${m.desc}</div>
+                    <div class="medicine-price">৳${m.price}</div>
+                    <div class="medicine-stock">${m.stock > 20 ? 'In Stock' : 'Low Stock'}</div>
+                    <button onclick="addToCart('${id}')">+ Add</button>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(medId) {
+            const med = medicines[medId];
+            const existing = cart.find(c => c.id === medId);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ id: medId, name: med.name, price: med.price, qty: 1, rx: med.prescription });
+            }
+            renderCart();
+        }
+
+        function removeFromCart(medId) {
+            const existing = cart.find(c => c.id === medId);
+            if (existing) {
+                if (existing.qty > 1) {
+                    existing.qty--;
+                } else {
+                    cart = cart.filter(c => c.id !== medId);
+                }
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+        }
+
+        function renderCart() {
+            const cartDiv = document.getElementById('cart-items');
+            const countSpan = document.getElementById('cart-count');
+            const subtotalSpan = document.getElementById('cart-subtotal');
+            const deliverySpan = document.getElementById('cart-delivery');
+            const totalSpan = document.getElementById('cart-total');
+            const rxNotice = document.getElementById('rx-notice');
+
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const deliveryFee = subtotal >= 500 ? 0 : 80;
+            const total = subtotal + deliveryFee;
+            const hasRx = cart.some(c => c.rx);
+
+            countSpan.textContent = `(${totalQty})`;
+            subtotalSpan.textContent = `৳${subtotal}`;
+            deliverySpan.textContent = deliveryFee === 0 ? 'FREE' : `৳${deliveryFee}`;
+            totalSpan.textContent = `৳${total}`;
+            rxNotice.style.display = hasRx ? 'block' : 'none';
+
+            if (cart.length === 0) {
+                cartDiv.innerHTML = '<div class="empty-cart">Add medicines to cart</div>';
+                return;
+            }
+
+            cartDiv.innerHTML = cart.map(item => `
+                <div class="cart-item ${item.rx ? 'rx-item' : ''}">
+                    <div class="cart-item-info">
+                        <span class="cart-item-name">${item.name}</span>
+                        ${item.rx ? '<span class="rx-label">Rx</span>' : ''}
+                        <span class="cart-item-price">৳${item.price} × ${item.qty}</span>
+                    </div>
+                    <div class="cart-item-actions">
+                        <button class="qty-btn" onclick="removeFromCart('${item.id}')">-</button>
+                        <span class="cart-item-qty">${item.qty}</span>
+                        <button class="qty-btn" onclick="addToCart('${item.id}')">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function placeOrder() {
+            if (cart.length === 0) return;
+
+            const customer = document.getElementById('customer-name').value || 'Guest';
+            const phone = document.getElementById('customer-phone').value || '';
+            const address = document.getElementById('customer-address').value || '';
+            const prescription = document.getElementById('prescription').value || '';
+
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: cart.map(item => ({ id: item.id, qty: item.qty })),
+                    customer, phone, address, prescription
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                cart = [];
+                document.getElementById('customer-name').value = '';
+                document.getElementById('customer-phone').value = '';
+                document.getElementById('customer-address').value = '';
+                document.getElementById('prescription').value = '';
+                renderCart();
+                loadData();
+            } else {
+                alert(data.error);
+            }
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const countSpan = document.getElementById('orders-count');
+            const activeOrders = orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
+
+            countSpan.textContent = `(${activeOrders.length})`;
+
+            if (activeOrders.length === 0) {
+                list.innerHTML = '<div class="empty-orders">No active orders</div>';
+                return;
+            }
+
+            list.innerHTML = activeOrders.map(o => `
+                <div class="order-card ${o.status}">
+                    <div class="order-top">
+                        <span class="order-id">${o.id}</span>
+                        ${o.has_prescription ? '<span class="rx-badge">Rx</span>' : ''}
+                        <span class="order-status ${o.status}">${o.status}</span>
+                    </div>
+                    <div class="order-customer">
+                        <strong>${o.customer}</strong> | ${o.phone}
+                        <div class="order-address">${o.address}</div>
+                    </div>
+                    <div class="order-items">
+                        ${o.items.map(i => `
+                            <div class="order-item-row ${i.rx ? 'rx-item' : ''}">
+                                <span>${i.qty}× ${i.name}</span>
+                                <span>৳${i.subtotal}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="order-totals">
+                        <div class="total-row"><span>Subtotal:</span><span>৳${o.subtotal}</span></div>
+                        <div class="total-row"><span>Delivery:</span><span>${o.delivery_fee === 0 ? 'FREE' : '৳'+o.delivery_fee}</span></div>
+                        <div class="total-row grand"><span>Total:</span><span>৳${o.total}</span></div>
+                    </div>
+                    <div class="order-actions">
+                        ${o.status === 'pending' ? `<button onclick="updateStatus('${o.id}','verified')">Verify</button>` : ''}
+                        ${o.status === 'verified' ? `<button onclick="updateStatus('${o.id}','preparing')">Prepare</button>` : ''}
+                        ${o.status === 'preparing' ? `<button onclick="updateStatus('${o.id}','shipped')">Ship</button>` : ''}
+                        ${o.status === 'shipped' ? `<button onclick="updateStatus('${o.id}','delivered')">Deliver</button>` : ''}
+                        ${!['delivered','cancelled'].includes(o.status) ? `<button class="cancel-btn" onclick="cancelOrder('${o.id}')">Cancel</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateStatus(orderId, status) {
+            await fetch(`/api/orders/${orderId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadData();
+        }
+
+        async function cancelOrder(orderId) {
+            await fetch(`/api/orders/${orderId}`, { method: 'DELETE' });
+            loadData();
+        }
+
+        loadData();
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>

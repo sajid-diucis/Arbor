@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KFC Dhaka Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Khilgaon & Basabo Map</h1>
+            <p>KFC Locations with Local Landmarks</p>
+        </header>
+
+        <div class="map-layout">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+
+            <div class="info-panel">
+                <div class="location-tabs">
+                    <button class="loc-tab active" onclick="showLocation('kfc_basabo')">KFC Basabo</button>
+                    <button class="loc-tab" onclick="showLocation('kfc_khilgaon')">KFC Khilgaon</button>
+                </div>
+
+                <div id="location-details" class="location-details">
+                    <div class="loading">Loading...</div>
+                </div>
+
+                <div class="nearby-section">
+                    <h3>Nearby Places</h3>
+                    <div id="nearby-list" class="nearby-list"></div>
+                </div>
+
+                <div class="roads-section">
+                    <h3>Local Roads & Anchors</h3>
+                    <div id="roads-list" class="roads-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let markers = {};
+        let locations = {};
+
+        async function loadData() {
+            const res = await fetch('/api/locations');
+            locations = await res.json();
+
+            const roadsRes = await fetch('/api/roads');
+            const roads = await roadsRes.json();
+            renderRoads(roads);
+
+            initMap();
+            renderLocations();
+        }
+
+        function initMap() {
+            // Center between both KFCs
+            map = L.map('map').setView([23.7446, 90.4282], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            // Add markers for both KFCs
+            for (const [id, loc] of Object.entries(locations)) {
+                const marker = L.marker([loc.lat, loc.lng])
+                    .addTo(map)
+                    .bindPopup(`<b>${loc.name}</b><br>${loc.address}`);
+
+                markers[id] = marker;
+            }
+        }
+
+        function renderLocations() {
+            // Auto-show first location
+            showLocation('kfc_basabo');
+        }
+
+        function showLocation(locId) {
+            const loc = locations[locId];
+            if (!loc) return;
+
+            // Update tabs
+            document.querySelectorAll('.loc-tab').forEach(t => t.classList.remove('active'));
+            event.target?.classList.add('active');
+
+            // Center map on this location
+            map.setView([loc.lat, loc.lng], 17);
+            markers[locId].openPopup();
+
+            // Render details
+            document.getElementById('location-details').innerHTML = `
+                <div class="loc-header">
+                    <h2>${loc.name}</h2>
+                    <span class="loc-status">Open 10AM - 11PM</span>
+                </div>
+                <div class="loc-address">
+                    <strong>Address:</strong><br>
+                    ${loc.address}
+                </div>
+                <div class="loc-building">
+                    <strong>Building:</strong><br>
+                    ${loc.building}
+                </div>
+                <div class="loc-landmark">
+                    <strong>Landmark:</strong> ${loc.landmark}
+                </div>
+                <div class="loc-desc">
+                    ${loc.description}
+                </div>
+                <div class="loc-coords">
+                    📍 ${loc.lat}°N, ${loc.lng}°E
+                </div>
+            `;
+
+            // Render nearby places
+            const nearbyList = document.getElementById('nearby-list');
+            nearbyList.innerHTML = loc.nearby.map(n => `
+                <div class="nearby-item ${n.type.toLowerCase()}">
+                    <span class="nearby-icon">${getIcon(n.type)}</span>
+                    <span class="nearby-name">${n.name}</span>
+                    <span class="nearby-dist">${n.distance}</span>
+                </div>
+            `).join('');
+
+            // Update marker popup
+            markers[locId].setPopupContent(`
+                <b>${loc.name}</b><br>
+                <small>${loc.landmark}</small>
+            `);
+        }
+
+        function getIcon(type) {
+            const icons = {
+                'Religious': '🛕',
+                'Medical': '🏥',
+                'Park': '🌳',
+                'Intersection': '⛹',
+                'Bank': '🏦',
+                'Market': '🏪',
+                'Community': '🏛',
+                'Education': '🏫'
+            };
+            return icons[type] || '📍';
+        }
+
+        function renderRoads(roads) {
+            const roadsList = document.getElementById('roads-list');
+            roadsList.innerHTML = roads.map(r => `
+                <div class="road-item">
+                    <strong>${r.name}</strong>
+                    <p>${r.description}</p>
+                </div>
+            `).join('');
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

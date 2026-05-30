@@ -1,0 +1,238 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 28px;
+    color: #d32f2f;
+}
+
+header p {
+    color: #666;
+}
+
+.map-layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 20px;
+    height: 85vh;
+}
+
+/* Map */
+.map-container {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+}
+
+/* Info Panel */
+.info-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+}
+
+.location-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.loc-tab {
+    flex: 1;
+    padding: 12px;
+    background: #fff;
+    border: 2px solid #d32f2f;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #d32f2f;
+    transition: all 0.2s;
+}
+
+.loc-tab.active, .loc-tab:hover {
+    background: #d32f2f;
+    color: #fff;
+}
+
+.location-details {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.loc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.loc-header h2 {
+    font-size: 20px;
+    color: #d32f2f;
+}
+
+.loc-status {
+    background: #4caf50;
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.loc-address, .loc-building {
+    font-size: 14px;
+    margin-bottom: 12px;
+    padding: 10px;
+    background: #fafafa;
+    border-radius: 6px;
+    line-height: 1.5;
+}
+
+.loc-landmark {
+    font-size: 14px;
+    color: #1565c0;
+    margin-bottom: 10px;
+}
+
+.loc-desc {
+    font-size: 13px;
+    color: #666;
+    font-style: italic;
+    margin-bottom: 10px;
+}
+
+.loc-coords {
+    font-size: 12px;
+    color: #888;
+    background: #eee;
+    padding: 8px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+/* Nearby Section */
+.nearby-section, .roads-section {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.nearby-section h3, .roads-section h3 {
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #eee;
+}
+
+.nearby-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nearby-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #f9f9f9;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.nearby-icon {
+    font-size: 16px;
+}
+
+.nearby-name {
+    flex: 1;
+}
+
+.nearby-dist {
+    font-size: 11px;
+    color: #888;
+    background: #eee;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.roads-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.road-item {
+    padding: 10px;
+    background: #fff3e0;
+    border-radius: 6px;
+    border-left: 3px solid #ff9800;
+}
+
+.road-item strong {
+    font-size: 13px;
+    color: #e65100;
+}
+
+.road-item p {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+}
+
+.loading {
+    text-align: center;
+    color: #888;
+    padding: 30px;
+}
+
+/* Leaflet Popup Customization */
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+}
+
+.leaflet-popup-content b {
+    color: #d32f2f;
+}
+
+@media (max-width: 900px) {
+    .map-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+
+    #map {
+        height: 400px;
+    }
+}

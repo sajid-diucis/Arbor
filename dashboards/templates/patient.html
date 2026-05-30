@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Details - Maternal Care</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="back-link">← Back to Dashboard</a>
+            <h1>Patient Details</h1>
+        </header>
+
+        <div id="patient-details" class="patient-details">
+            <div class="loading">Loading patient...</div>
+        </div>
+
+        <!-- 10-Second Summary Panel -->
+        <div id="summary-panel" class="summary-panel"></div>
+
+        <!-- Causal Chains Section -->
+        <div id="causal-chains" class="causal-chains"></div>
+
+        <!-- Data Confidence Section -->
+        <div id="data-confidence" class="data-confidence"></div>
+
+        <!-- Trend Snapshot -->
+        <div id="trends" class="trends"></div>
+
+        <!-- Full Details Grid -->
+        <div id="full-details" class="full-details"></div>
+
+        <!-- Chat Section -->
+        <div class="chat-section">
+            <h2>Patient Chatbot <span id="chat-status"></span></h2>
+            <div id="chat-container" class="chat-container">
+                <div id="chat-messages" class="chat-messages"></div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Ask about this patient..." />
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const patientId = "{{ patient_id }}";
+
+        async function loadPatient() {
+            try {
+                const response = await fetch(`/api/patients/${patientId}`);
+                if (!response.ok) throw new Error('Patient not found');
+                const p = await response.json();
+
+                const topRisk = p.risks && p.risks[0] ? p.risks[0] : { level: 'LOW', condition: 'Stable' };
+                const riskColor = topRisk.level === 'CRITICAL' ? '#e74c3c' : topRisk.level === 'HIGH' ? '#e67e22' : topRisk.level === 'MEDIUM' ? '#f39c12' : '#27ae60';
+
+                // Patient Details
+                document.getElementById('patient-details').innerHTML = `
+                    <div class="detail-card" style="border-top: 4px solid ${riskColor}">
+                        <div class="detail-header">
+                            <h2>${p.name}</h2>
+                            <span class="status-badge" style="background: ${riskColor}; color: white;">${topRisk.level} RISK</span>
+                        </div>
+                        <div class="detail-grid">
+                            <div class="detail-item"><label>Age</label><span>${p.age} years</span></div>
+                            <div class="detail-item"><label>Location</label><span>${p.location}</span></div>
+                            <div class="detail-item"><label>Trimester</label><span>${p.trimester}</span></div>
+                            <div class="detail-item"><label>EDD</label><span>${p.edd}</span></div>
+                            <div class="detail-item"><label>Visits</label><span>${p.visits}</span></div>
+                            <div class="detail-item"><label>Last Visit</label><span>${p.lastVisit}</span></div>
+                        </div>
+                    </div>
+                `;
+
+                // 10-Second Summary
+                document.getElementById('summary-panel').innerHTML = `
+                    <div class="summary-card" style="border-left: 4px solid ${riskColor}">
+                        <h3>⚡ 10-SECOND SUMMARY</h3>
+                        <div class="summary-risk">
+                            <strong>RISK LEVEL:</strong> <span style="color: ${riskColor}">${topRisk.level}</span>
+                            ${topRisk.condition !== 'Stable' ? `(${topRisk.condition})` : ''}
+                        </div>
+                        ${topRisk.cause ? `<div class="summary-why"><strong>WHY:</strong> ${topRisk.cause}</div>` : ''}
+                        ${topRisk.evidence && topRisk.evidence.length ? `
+                            <div class="summary-evidence">
+                                <strong>EVIDENCE:</strong>
+                                <ul>${topRisk.evidence.map(e => `<li>${e}</li>`).join('')}</ul>
+                            </div>
+                        ` : ''}
+                        ${topRisk.futureRisk ? `<div class="summary-risk-future"><strong>FUTURE RISK:</strong> ${topRisk.futureRisk}</div>` : ''}
+                        ${topRisk.action ? `<div class="summary-action"><strong>NEXT ACTION:</strong> → ${topRisk.action}</div>` : ''}
+                    </div>
+                `;
+
+                // Causal Chains
+                if (p.causalChains && p.causalChains.length > 0) {
+                    document.getElementById('causal-chains').innerHTML = `
+                        <div class="section-title">🔗 CAUSAL REASONING CHAINS</div>
+                        ${p.causalChains.map(chain => `
+                            <div class="causal-chain">
+                                <div class="chain-name">${chain.name}</div>
+                                <div class="chain-steps">
+                                    ${chain.steps.map((step, i) => `
+                                        <div class="chain-step">
+                                            <span class="step-num">${i + 1}</span>
+                                            <span class="step-text">${step}</span>
+                                            ${i < chain.steps.length - 1 ? '<span class="step-arrow">↓</span>' : ''}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    `;
+                }
+
+                // Data Confidence
+                if (p.confidence) {
+                    document.getElementById('data-confidence').innerHTML = `
+                        <div class="section-title">📋 DATA CONFIDENCE</div>
+                        <div class="confidence-grid">
+                            ${Object.entries(p.confidence).map(([key, val]) => `
+                                <div class="confidence-item ${val.toLowerCase()}">
+                                    <span class="conf-label">${key.toUpperCase()}</span>
+                                    <span class="conf-value">${val}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                // Trends
+                document.getElementById('trends').innerHTML = `
+                    <div class="section-title">📉 TREND SNAPSHOT</div>
+                    <div class="trends-grid">
+                        <div class="trend-item">
+                            <span class="trend-label">BP</span>
+                            <span class="trend-value ${p.vitals.bp.trend === '↑' || p.vitals.bp.trend === '⚠' ? 'worsening' : ''}">${p.vitals.bp.systolic}/${p.vitals.bp.diastolic} ${p.vitals.bp.trend}</span>
+                        </div>
+                        <div class="trend-item">
+                            <span class="trend-label">Hb</span>
+                            <span class="trend-value ${p.vitals.hbTrend === '↓' ? 'worsening' : p.vitals.hbTrend === '↑' ? 'improving' : ''}">${p.vitals.hb} ${p.vitals.hbTrend}</span>
+                        </div>
+                        <div class="trend-item">
+                            <span class="trend-label">Weight</span>
+                            <span class="trend-value ${p.vitals.weightTrend === '↓' ? 'worsening' : p.vitals.weightTrend === '↑' ? 'improving' : ''}">${p.vitals.weight}kg ${p.vitals.weightTrend}</span>
+                        </div>
+                        <div class="trend-item">
+                            <span class="trend-label">Fetal Growth</span>
+                            <span class="trend-value ${p.fetal.growthTrend !== 'Normal' ? 'worsening' : ''}">${p.fetal.growthTrend}</span>
+                        </div>
+                    </div>
+                `;
+
+                // Full Details
+                document.getElementById('full-details').innerHTML = `
+                    <div class="section-title">📊 FULL PATIENT DATA</div>
+
+                    <div class="details-section">
+                        <h4>👤 Demographic & Obstetric</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>Age Risk</label><span class="${p.demo.ageRisk ? 'risk-indicator' : ''}">${p.demo.ageRisk ? '⚠ High' : 'Normal'}</span></div>
+                            <div class="detail-item"><label>OB History</label><span>${p.demo.obHistory}</span></div>
+                            <div class="detail-item"><label>Chronic Disease</label><span>${p.demo.chronic}</span></div>
+                            <div class="detail-item"><label>Blood Group</label><span>${p.demo.bloodGroup} ${p.demo.rhNegative ? '(Rh-)' : '(Rh+)'}</span></div>
+                            <div class="detail-item"><label>BMI</label><span>${p.demo.bmi}</span></div>
+                            <div class="detail-item"><label>Distance to Facility</label><span>${p.demo.distance}km</span></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <h4>💉 Vital Signs</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>BP</label><span>${p.vitals.bp.systolic}/${p.vitals.bp.diastolic} mmHg</span></div>
+                            <div class="detail-item"><label>Hemoglobin</label><span class="${p.vitals.hb < 10 ? 'risk-indicator' : ''}">${p.vitals.hb} g/dL</span></div>
+                            <div class="detail-item"><label>Last Hb Date</label><span>${p.lastHbDate}</span></div>
+                            <div class="detail-item"><label>Weight</label><span>${p.vitals.weight} kg</span></div>
+                            <div class="detail-item"><label>Edema</label><span class="${p.vitals.edema ? 'risk-indicator' : ''}">${p.vitals.edema ? '⚠ Present' : 'None'}</span></div>
+                            <div class="detail-item"><label>Headache</label><span class="${p.vitals.headache ? 'risk-indicator' : ''}">${p.vitals.headache ? '⚠ Yes' : 'No'}</span></div>
+                            <div class="detail-item"><label>Vision Changes</label><span class="${p.vitals.vision ? 'risk-indicator' : ''}">${p.vitals.vision ? '⚠ Yes' : 'No'}</span></div>
+                            <div class="detail-item"><label>Fever</label><span class="${p.vitals.fever ? 'risk-indicator' : ''}">${p.vitals.fever ? '⚠ Yes' : 'No'}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <h4>👶 Fetal Status</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>Fundal Height</label><span>${p.fetal.fundalHeight} cm</span></div>
+                            <div class="detail-item"><label>Growth Trend</label><span class="${p.fetal.growthTrend !== 'Normal' ? 'risk-indicator' : ''}">${p.fetal.growthTrend}</span></div>
+                            <div class="detail-item"><label>Movement</label><span>${p.fetal.movement}</span></div>
+                            <div class="detail-item"><label>Position</label><span>${p.fetal.position}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <h4>🧪 Lab Results</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>Hemoglobin</label><span>${p.lab.hb} g/dL</span></div>
+                            <div class="detail-item"><label>Glucose</label><span>${p.lab.glucose} mg/dL</span></div>
+                            <div class="detail-item"><label>GDM Status</label><span class="${p.lab.gdms === 'GDM' ? 'risk-indicator' : ''}">${p.lab.gdms}</span></div>
+                            <div class="detail-item"><label>Urine</label><span class="${p.lab.urine.includes('Protein') || p.lab.urine === 'UTI' ? 'risk-indicator' : ''}">${p.lab.urine}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <h4>🍽️ Nutrition</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>Diet Score</label><span>${p.nutrition.dietScore}/10</span></div>
+                            <div class="detail-item"><label>Iron Adherence</label><span class="${p.nutrition.ironAdherence === 'Poor' ? 'risk-indicator' : ''}">${p.nutrition.ironAdherence}</span></div>
+                            <div class="detail-item"><label>Food Insecurity</label><span class="${p.nutrition.foodInsecurity ? 'risk-indicator' : ''}">${p.nutrition.foodInsecurity ? '⚠ Yes' : 'No'}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <h4>🚗 Access & Transport</h4>
+                        <div class="details-grid">
+                            <div class="detail-item"><label>Distance</label><span class="${p.access.distance > 10 ? 'risk-indicator' : ''}">${p.access.distance} km</span></div>
+                            <div class="detail-item"><label>Transport Time</label><span>${p.access.transportTime} min</span></div>
+                            <div class="detail-item"><label>Previous Home Birth</label><span>${p.access.previousHomeBirth ? '⚠ Yes' : 'No'}</span></div>
+                        </div>
+                    </div>
+                `;
+
+                loadChatHistory();
+
+            } catch (error) {
+                document.getElementById('patient-details').innerHTML = '<div class="error">Patient not found</div>';
+            }
+        }
+
+        async function loadChatHistory() {
+            try {
+                const response = await fetch(`/api/chat/${patientId}/history`);
+                const history = await response.json();
+                const messagesDiv = document.getElementById('chat-messages');
+                document.getElementById('chat-status').textContent = history.length > 0 ? `(${history.length} messages)` : '';
+
+                messagesDiv.innerHTML = history.map(m => `
+                    <div class="message ${m.sender}">
+                        <span class="message-text">${m.message}</span>
+                        <span class="message-time">${new Date(m.timestamp).toLocaleTimeString()}</span>
+                    </div>
+                `).join('');
+
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            } catch (error) {
+                console.error('Error loading chat history:', error);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            input.value = '';
+
+            const messagesDiv = document.getElementById('chat-messages');
+            messagesDiv.innerHTML += `
+                <div class="message user">
+                    <span class="message-text">${message}</span>
+                    <span class="message-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+            `;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            try {
+                const response = await fetch(`/api/chat/${patientId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    messagesDiv.innerHTML += `
+                        <div class="message agent">
+                            <span class="message-text">${data.response}</span>
+                            <span class="message-time">${new Date().toLocaleTimeString()}</span>
+                        </div>
+                    `;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                }
+            } catch (error) {
+                messagesDiv.innerHTML += `
+                    <div class="message agent error">
+                        <span class="message-text">Error: Could not reach agent</span>
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        loadPatient();
+    </script>
+</body>
+</html>

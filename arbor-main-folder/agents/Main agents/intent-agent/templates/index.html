@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Causal Maternal Intelligence System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-primary: #0F172A;
+            --bg-secondary: #1E293B;
+            --bg-card: rgba(255,255,255,0.06);
+            --border-card: rgba(255,255,255,0.1);
+            --blue-primary: #38BDF8;
+            --lavender: #C084FC;
+            --green: #10B981;
+            --amber: #F59E0B;
+            --red: #EF4444;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+            --purple: #A78BFA;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a2744 100%);
+            padding: 25px 30px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-card);
+            backdrop-filter: blur(10px);
+        }
+        header h1 { font-size: 24px; font-weight: 600; background: linear-gradient(135deg, var(--blue-primary), var(--lavender)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 5px; }
+        header p { color: var(--text-secondary); font-size: 13px; }
+
+        .status-bar { display: flex; gap: 15px; margin-top: 15px; align-items: center; }
+        .status-badge { background: var(--bg-card); padding: 6px 14px; border-radius: 20px; font-size: 12px; border: 1px solid var(--border-card); }
+        .status-badge.live { border-color: var(--green); color: var(--green); }
+        .status-badge.ai { border-color: var(--purple); color: var(--purple); }
+
+        .alert-banner {
+            background: linear-gradient(90deg, var(--bg-secondary), rgba(239,68,68,0.15));
+            border: 1px solid var(--red);
+            padding: 14px 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--red);
+            border-left: 4px solid var(--red);
+            transition: all 0.3s;
+        }
+        .alert-banner.active {
+            background: linear-gradient(90deg, var(--bg-secondary), rgba(239,68,68,0.4));
+            animation: pulse-bg 1.5s infinite;
+        }
+        @keyframes pulse-bg { 0%,100% { box-shadow: 0 0 20px rgba(239,68,68,0.3); } 50% { box-shadow: 0 0 40px rgba(239,68,68,0.5); } }
+
+        .patient-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(192,132,252,0.2);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(10px);
+        }
+        .patient-card h3 { color: var(--lavender); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+        .patient-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        .patient-info-item { background: var(--bg-secondary); padding: 12px 14px; border-radius: 10px; }
+        .patient-info-item label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px; }
+        .patient-info-item span { font-size: 13px; font-weight: 500; }
+
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 22px;
+            backdrop-filter: blur(10px);
+        }
+        .card h2 { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; border-bottom: 1px solid var(--border-card); padding-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .sensor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .sensor-item { background: var(--bg-secondary); padding: 14px 10px; border-radius: 12px; text-align: center; }
+        .sensor-item label { font-size: 9px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.5px; }
+        .sensor-item .value { font-size: 18px; font-weight: 700; color: var(--blue-primary); }
+        .sensor-item.warning .value { color: var(--amber); }
+        .sensor-item.critical .value { color: var(--red); animation: pulse-text 1.5s infinite; }
+        @keyframes pulse-text { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        .confidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .confidence-item { background: var(--bg-secondary); padding: 16px; border-radius: 12px; text-align: center; }
+        .confidence-item label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 8px; }
+        .confidence-item .value { font-size: 26px; font-weight: 700; color: var(--blue-primary); }
+        .confidence-item .value.warning { color: var(--amber); }
+        .confidence-item .value.critical { color: var(--red); }
+
+        .causal-chain { background: var(--bg-secondary); border-radius: 12px; padding: 18px; margin: 12px 0; }
+        .causal-step { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-card); }
+        .causal-step:last-child { border-bottom: none; }
+        .causal-step .time { width: 55px; font-size: 10px; color: var(--text-secondary); }
+        .causal-step .arrow { color: var(--blue-primary); margin: 0 12px; font-size: 16px; }
+        .causal-step .text { flex: 1; font-size: 13px; color: var(--text-primary); }
+        .causal-step.critical .text { color: var(--red); font-weight: 600; }
+
+        .prob-list { list-style: none; }
+        .prob-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-card); }
+        .prob-item:last-child { border-bottom: none; }
+        .prob-item .prob { width: 45px; font-weight: 700; font-size: 16px; }
+        .prob-item .bar-wrap { flex: 1; height: 6px; background: var(--bg-secondary); border-radius: 3px; margin: 0 12px; }
+        .prob-item .bar { height: 100%; border-radius: 3px; }
+        .prob-item .condition { width: 180px; font-size: 12px; color: var(--text-secondary); }
+        .prob-item.high .bar { background: linear-gradient(90deg, var(--red), #f87171); }
+        .prob-item.high .prob { color: var(--red); }
+        .prob-item.medium .bar { background: linear-gradient(90deg, var(--amber), #fbbf24); }
+        .prob-item.medium .prob { color: var(--amber); }
+        .prob-item.low .bar { background: linear-gradient(90deg, var(--green), #34d399); }
+        .prob-item.low .prob { color: var(--green); }
+
+        .message-box { background: var(--bg-secondary); padding: 18px; border-radius: 12px; font-size: 13px; color: var(--text-primary); line-height: 1.7; border-left: 3px solid var(--purple); }
+        .message-box strong { color: var(--purple); }
+
+        .fetal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .fetal-item { background: var(--bg-secondary); padding: 18px; border-radius: 12px; text-align: center; }
+        .fetal-item label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 8px; }
+        .fetal-item .status { font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 20px; display: inline-block; }
+        .fetal-item .status.declining { background: rgba(239,68,68,0.2); color: var(--red); }
+        .fetal-item .status.reduced { background: rgba(245,158,11,0.2); color: var(--amber); }
+        .fetal-item .status.high { background: rgba(248,113,113,0.2); color: #f87171; }
+
+        .action-list { list-style: none; }
+        .action-item { display: flex; align-items: center; padding: 12px 14px; background: var(--bg-secondary); border-radius: 10px; margin-bottom: 8px; border-left: 3px solid var(--border-card); }
+        .action-item .icon { margin-right: 12px; font-size: 18px; }
+        .action-item .text { flex: 1; font-size: 13px; }
+        .action-item .priority { padding: 3px 10px; border-radius: 20px; font-size: 10px; text-transform: uppercase; }
+        .action-item .priority.critical { background: rgba(239,68,68,0.2); color: var(--red); }
+        .action-item .priority.high { background: rgba(245,158,11,0.2); color: var(--amber); }
+        .action-item .priority.normal { background: rgba(16,185,129,0.2); color: var(--green); }
+
+        /* Send Data Button - Single prominent button */
+        .send-section {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(239,68,68,0.1) 0%, rgba(239,68,68,0.05) 100%);
+            border: 2px solid rgba(239,68,68,0.3);
+            border-radius: 20px;
+            margin: 30px 0;
+        }
+        .send-section h3 {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .send-btn {
+            background: linear-gradient(135deg, var(--red), #dc2626);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 18px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 8px 30px rgba(239,68,68,0.4);
+        }
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 40px rgba(239,68,68,0.5);
+        }
+        .send-btn:active {
+            transform: scale(0.98);
+        }
+        .send-btn:disabled {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .send-btn:disabled:hover {
+            transform: none;
+        }
+
+        .section-label { font-size: 11px; color: var(--lavender); text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 12px; }
+        .why-ai { list-style: none; color: var(--text-secondary); font-size: 12px; line-height: 2; margin-top: 10px; }
+        .why-ai li::before { content: '→ '; color: var(--blue-primary); }
+
+        .success-msg {
+            display: none;
+            background: linear-gradient(135deg, var(--green), #059669);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-weight: 600;
+        }
+        .success-msg.show { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Tab System */
+        .tab-container { display: flex; gap: 10px; margin-bottom: 24px; }
+        .tab-btn {
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover { border-color: var(--blue-primary); color: var(--blue-primary); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--blue-primary), var(--lavender));
+            color: var(--bg-primary);
+            border-color: transparent;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Routine Monitoring Tab */
+        .mild-banner {
+            background: linear-gradient(90deg, var(--bg-secondary), rgba(16,185,129,0.15));
+            border: 1px solid var(--green);
+            padding: 14px 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--green);
+            border-left: 4px solid var(--green);
+        }
+        .timeline-entry {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .timeline-time { background: var(--bg-secondary); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .timeline-title { font-size: 16px; color: var(--text-primary); margin-bottom: 12px; }
+        .observation-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+        .observation-item { background: var(--bg-secondary); padding: 10px; border-radius: 8px; text-align: center; }
+        .observation-item label { font-size: 10px; color: var(--text-secondary); display: block; }
+        .observation-item span { font-size: 14px; font-weight: 600; }
+        .ai-interpretation { background: var(--bg-secondary); padding: 12px; border-radius: 8px; border-left: 3px solid var(--purple); font-size: 13px; color: var(--text-secondary); }
+        .causal-timeline { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 12px; padding: 16px; margin-top: 16px; }
+        .causal-step-item { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-card); }
+        .causal-step-item:last-child { border-bottom: none; }
+        .causal-arrow { color: var(--blue-primary); margin: 0 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Causal Maternal Intelligence System</h1>
+            <p>Real-time AI Monitoring for Rural Maternal Emergency Response</p>
+            <div class="status-bar">
+                <span class="status-badge live">● LIVE</span>
+                <span class="status-badge ai">🤖 AI Active</span>
+                <span class="status-badge">Patient: Ayesha R.</span>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="switchTab('emergency')">🚨 Emergency Case</button>
+            <button class="tab-btn" onclick="switchTab('routine')">📊 Routine Monitoring</button>
+        </div>
+
+        <!-- Emergency Tab Content -->
+        <div id="emergencyTab" class="tab-content active">
+            <div class="alert-banner" id="alertBanner">
+                ⚠️ ELEVATED RISK — 35 Weeks Pregnant — Gestational Hypertension History
+            </div>
+
+            <div class="patient-card">
+            <h3>👩 Patient Profile</h3>
+            <div class="patient-info">
+                <div class="patient-info-item">
+                    <label>Name</label>
+                    <span>Ayesha Rahman</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Age</label>
+                    <span>29 Years</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Pregnancy</label>
+                    <span>35 Weeks</span>
+                </div>
+                <div class="patient-info-item">
+                    <label>Area</label>
+                    <span>Rural Dhaka</span>
+                </div>
+                <div class="patient-info-item" style="grid-column: span 2;">
+                    <label>Risk History</label>
+                    <span>Gestational Hypertension • Previous Miscarriage • Mild Anemia • Sleeps Alone</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>📊 Live Sensor Readings</h2>
+                <div class="sensor-grid">
+                    <div class="sensor-item critical">
+                        <label>BPM</label>
+                        <div class="value" id="bpmValue">118</div>
+                    </div>
+                    <div class="sensor-item warning">
+                        <label>Pulse</label>
+                        <div class="value warning">Irregular</div>
+                    </div>
+                    <div class="sensor-item critical">
+                        <label>EMG Jaw</label>
+                        <div class="value">High</div>
+                    </div>
+                    <div class="sensor-item critical">
+                        <label>Temp</label>
+                        <div class="value">99.4°F</div>
+                    </div>
+                    <div class="sensor-item warning">
+                        <label>Fetal HR</label>
+                        <div class="value warning">Drop</div>
+                    </div>
+                    <div class="sensor-item critical">
+                        <label>Motion</label>
+                        <div class="value">Sudden</div>
+                    </div>
+                    <div class="sensor-item critical">
+                        <label>Voice</label>
+                        <div class="value">Subvocal</div>
+                    </div>
+                    <div class="sensor-item warning">
+                        <label>Variability</label>
+                        <div class="value warning">Low</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>⚡ AI Confidence Analysis</h2>
+                <div class="confidence-grid">
+                    <div class="confidence-item">
+                        <label>Maternal Distress</label>
+                        <div class="value critical">91%</div>
+                    </div>
+                    <div class="confidence-item">
+                        <label>Severe Pain</label>
+                        <div class="value critical">88%</div>
+                    </div>
+                    <div class="confidence-item">
+                        <label>Fetal Concern</label>
+                        <div class="value warning">79%</div>
+                    </div>
+                    <div class="confidence-item">
+                        <label>Comm. Suppressed</label>
+                        <div class="value critical">84%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>🔗 Causal Event Timeline</h2>
+            <div class="causal-chain">
+                <div class="causal-step">
+                    <span class="time">1:42 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Restlessness during sleep — Repeated micro-movements</span>
+                </div>
+                <div class="causal-step">
+                    <span class="time">1:48 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Silent muscle tension increased — EMG jawline slight elevation</span>
+                </div>
+                <div class="causal-step">
+                    <span class="time">1:52 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Subvocal distress attempts — Low whisper-like vibration</span>
+                </div>
+                <div class="causal-step">
+                    <span class="time">1:56 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Cardiovascular instability — BPM 96 → 118, irregular pulse</span>
+                </div>
+                <div class="causal-step">
+                    <span class="time">2:00 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Fetal HR abnormality — Slight fetal HR drop episodes</span>
+                </div>
+                <div class="causal-step critical">
+                    <span class="time">2:07 AM</span>
+                    <span class="arrow">↓</span>
+                    <span class="text">Potential severe maternal complication — Review Required</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>🎯 Possible Causes</h2>
+                <ul class="prob-list">
+                    <li class="prob-item high">
+                        <span class="prob">82%</span>
+                        <div class="bar-wrap"><div class="bar" style="width: 82%;"></div></div>
+                        <span class="condition">Severe Preeclampsia</span>
+                    </li>
+                    <li class="prob-item high">
+                        <span class="prob">74%</span>
+                        <div class="bar-wrap"><div class="bar" style="width: 74%;"></div></div>
+                        <span class="condition">Maternal Pain Crisis</span>
+                    </li>
+                    <li class="prob-item high">
+                        <span class="prob">69%</span>
+                        <div class="bar-wrap"><div class="bar" style="width: 69%;"></div></div>
+                        <span class="condition">Fetal Distress</span>
+                    </li>
+                    <li class="prob-item medium">
+                        <span class="prob">41%</span>
+                        <div class="bar-wrap"><div class="bar" style="width: 41%;"></div></div>
+                        <span class="condition">Panic/Stress Reaction</span>
+                    </li>
+                    <li class="prob-item low">
+                        <span class="prob">28%</span>
+                        <div class="bar-wrap"><div class="bar" style="width: 28%;"></div></div>
+                        <span class="condition">Early Labor</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h2>🤖 AI Behavioral Analysis</h2>
+                <div class="message-box">
+                    "Patient shows synchronized elevation in stress biomarkers + suppressed vocalization + fetal instability pattern. This is <strong>NOT random movement</strong>. Patient likely attempting to communicate pain but physically unable to vocalize effectively."
+                </div>
+                <p class="section-label">Why AI Thinks This Is Critical</p>
+                <ul class="why-ai">
+                    <li>Persistent EMG jaw tension spike</li>
+                    <li>Suppressed vocal distress attempts</li>
+                    <li>Sudden fetal HR variability</li>
+                    <li>Elevated BPM trend (84 → 118)</li>
+                    <li>Previous hypertension history</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>👶 Fetal Risk Assessment</h2>
+            <div class="fetal-grid">
+                <div class="fetal-item">
+                    <label>Fetal HR Stability</label>
+                    <div class="status declining">Declining</div>
+                </div>
+                <div class="fetal-item">
+                    <label>Movement Pattern</label>
+                    <div class="status reduced">Reduced</div>
+                </div>
+                <div class="fetal-item">
+                    <label>Stress Probability</label>
+                    <div class="status high">High</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>🏥 Recommended Actions</h2>
+            <ul class="action-list">
+                <li class="action-item">
+                    <span class="icon">📞</span>
+                    <span class="text">Contact patient immediately via emergency hotline</span>
+                    <span class="priority critical">Critical</span>
+                </li>
+                <li class="action-item">
+                    <span class="icon">🚑</span>
+                    <span class="text">Activate nearby emergency maternal response unit</span>
+                    <span class="priority critical">Critical</span>
+                </li>
+                <li class="action-item">
+                    <span class="icon">💊</span>
+                    <span class="text">Prepare hypertensive emergency protocol</span>
+                    <span class="priority high">High</span>
+                </li>
+                <li class="action-item">
+                    <span class="icon">👶</span>
+                    <span class="text">Monitor fetal condition continuously</span>
+                    <span class="priority high">High</span>
+                </li>
+                <li class="action-item">
+                    <span class="icon">🏥</span>
+                    <span class="text">Recommend hospital transfer</span>
+                    <span class="priority normal">Normal</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>📱 Auto-generated Family Notification</h2>
+            <div class="message-box">
+                "Possible maternal emergency detected. Patient may be unable to communicate verbally due to severe distress. Immediate assistance recommended. Patient: Ayesha Rahman, 35 weeks pregnant, history of gestational hypertension."
+            </div>
+        </div>
+
+        <!-- SINGLE SEND DATA BUTTON -->
+        <div class="send-section">
+            <h3>🚨 Emergency Transmission</h3>
+            <button class="send-btn" id="sendBtn" onclick="sendEmergencyData()">📡 SEND DATA</button>
+            <div class="success-msg" id="successMsg">✓ Emergency data sent successfully! Doctor dashboard notified.</div>
+        </div>
+        </div>
+
+        <!-- Routine Monitoring Tab Content -->
+        <div id="routineTab" class="tab-content">
+            <div class="mild-banner">
+                📊 ROUTINE PRENATAL MONITORING — Mild Discomfort Case
+            </div>
+
+            <!-- Patient Profile -->
+            <div class="patient-card">
+                <h3>👩 Patient Profile — Mild Maternal Discomfort Case</h3>
+                <div class="patient-info">
+                    <div class="patient-info-item">
+                        <label>Name</label>
+                        <span>Nusrat Jahan</span>
+                    </div>
+                    <div class="patient-info-item">
+                        <label>Age</label>
+                        <span>26 Years</span>
+                    </div>
+                    <div class="patient-info-item">
+                        <label>Pregnancy</label>
+                        <span>29 Weeks</span>
+                    </div>
+                    <div class="patient-info-item">
+                        <label>Communication</label>
+                        <span>Non-verbal / speech-impaired</span>
+                    </div>
+                    <div class="patient-info-item" style="grid-column: span 2;">
+                        <label>Current Complaint</label>
+                        <span>Body pain, mild belly discomfort, fatigue</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Clinical Summary -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h2>🧠 AI Clinical Context Summary</h2>
+                <div class="ai-interpretation">
+                    Patient shows mild musculoskeletal discomfort and abdominal strain pattern without major emergency indicators.
+                </div>
+            </div>
+
+            <!-- Timeline Entries -->
+            <div class="timeline-entry">
+                <div class="timeline-header">
+                    <span class="timeline-time">🌅 7:00 AM</span>
+                </div>
+                <div class="timeline-title">Morning Stiffness</div>
+                <div class="observation-grid">
+                    <div class="observation-item"><label>Temperature</label><span>98.4°F</span></div>
+                    <div class="observation-item"><label>BPM</label><span>84</span></div>
+                    <div class="observation-item"><label>Motion</label><span>Slow movement</span></div>
+                    <div class="observation-item"><label>EMG</label><span>Mild tension</span></div>
+                    <div class="observation-item"><label>Fetal Doppler</label><span>Stable</span></div>
+                </div>
+                <div class="ai-interpretation">Mild physical discomfort pattern emerging during morning movement.</div>
+            </div>
+
+            <div class="timeline-entry">
+                <div class="timeline-header">
+                    <span class="timeline-time">☀️ 10:00 AM</span>
+                </div>
+                <div class="timeline-title">Increased Physical Discomfort</div>
+                <div class="observation-grid">
+                    <div class="observation-item"><label>Temperature</label><span>98.6°F</span></div>
+                    <div class="observation-item"><label>BPM</label><span>90</span></div>
+                    <div class="observation-item"><label>Motion</label><span>Reduced walking</span></div>
+                    <div class="observation-item"><label>EMG</label><span>Increased tension</span></div>
+                    <div class="observation-item"><label>Fetal Doppler</label><span>Stable</span></div>
+                </div>
+                <div class="ai-interpretation">Movement-associated abdominal and musculoskeletal strain detected.</div>
+            </div>
+
+            <div class="timeline-entry">
+                <div class="timeline-header">
+                    <span class="timeline-time">🌤️ 1:00 PM</span>
+                </div>
+                <div class="timeline-title">Midday Fatigue</div>
+                <div class="observation-grid">
+                    <div class="observation-item"><label>Temperature</label><span>98.7°F</span></div>
+                    <div class="observation-item"><label>BPM</label><span>94</span></div>
+                    <div class="observation-item"><label>Motion</label><span>Lower activity</span></div>
+                    <div class="observation-item"><label>EMG</label><span>Sustained tension</span></div>
+                    <div class="observation-item"><label>Fetal Doppler</label><span>Stable</span></div>
+                </div>
+                <div class="ai-interpretation">Physical fatigue and sustained discomfort pattern without acute distress indicators.</div>
+            </div>
+
+            <div class="timeline-entry">
+                <div class="timeline-header">
+                    <span class="timeline-time">🌇 4:00 PM</span>
+                </div>
+                <div class="timeline-title">Belly Pain During Activity</div>
+                <div class="observation-grid">
+                    <div class="observation-item"><label>Temperature</label><span>98.5°F</span></div>
+                    <div class="observation-item"><label>BPM</label><span>96</span></div>
+                    <div class="observation-item"><label>Motion</label><span>Restless repositioning</span></div>
+                    <div class="observation-item"><label>EMG</label><span>Elevated during standing</span></div>
+                    <div class="observation-item"><label>Fetal Doppler</label><span>Stable</span></div>
+                </div>
+                <div class="ai-interpretation">Protective movement behavior suggests mild abdominal strain and posture-related discomfort.</div>
+            </div>
+
+            <div class="timeline-entry">
+                <div class="timeline-header">
+                    <span class="timeline-time">🌙 7:00 PM</span>
+                </div>
+                <div class="timeline-title">Evening Exhaustion</div>
+                <div class="observation-grid">
+                    <div class="observation-item"><label>Temperature</label><span>98.4°F</span></div>
+                    <div class="observation-item"><label>BPM</label><span>92</span></div>
+                    <div class="observation-item"><label>Motion</label><span>Reduced movement</span></div>
+                    <div class="observation-item"><label>EMG</label><span>Mild sustained tension</span></div>
+                    <div class="observation-item"><label>Fetal Doppler</label><span>Stable</span></div>
+                </div>
+                <div class="ai-interpretation">Accumulated physical fatigue associated with prolonged discomfort and reduced recovery.</div>
+            </div>
+
+            <!-- Causal Timeline -->
+            <div class="causal-timeline">
+                <h3 style="color: var(--text-secondary); margin-bottom: 12px;">📊 MOST IMPORTANT CAUSAL TIMELINE</h3>
+                <div class="causal-step-item">
+                    <span>Morning stiffness</span>
+                    <span class="causal-arrow">↓</span>
+                    <span>Movement-related discomfort</span>
+                </div>
+                <div class="causal-step-item">
+                    <span class="causal-arrow">↓</span>
+                    <span>Fatigue accumulation</span>
+                </div>
+                <div class="causal-step-item">
+                    <span class="causal-arrow">↓</span>
+                    <span>Protective posture behavior</span>
+                </div>
+                <div class="causal-step-item">
+                    <span class="causal-arrow">↓</span>
+                    <span>Nighttime sleep disturbance</span>
+                </div>
+                <div class="causal-step-item">
+                    <span class="causal-arrow">↓</span>
+                    <span>Mild recovery burden</span>
+                </div>
+            </div>
+
+            <!-- Recommended Actions -->
+            <div class="card" style="margin-top: 20px;">
+                <h2>🩺 AI RECOMMENDED ACTIONS</h2>
+                <ul style="list-style: none;">
+                    <li style="padding: 8px 0; border-bottom: 1px solid var(--border-card);">🔹 <strong>Medium:</strong> Encourage hydration and rest</li>
+                    <li style="padding: 8px 0; border-bottom: 1px solid var(--border-card);">🔹 <strong>Medium:</strong> Reduce prolonged standing</li>
+                    <li style="padding: 8px 0; border-bottom: 1px solid var(--border-card);">🔹 <strong>Medium:</strong> Monitor worsening abdominal pain</li>
+                    <li style="padding: 8px 0; border-bottom: 1px solid var(--border-card);">🔹 <strong>Low:</strong> Improve sleep posture support</li>
+                    <li style="padding: 8px 0;">🔹 <strong>Low:</strong> Continue regular fetal monitoring</li>
+                </ul>
+            </div>
+
+            <!-- Start Conversation Button -->
+            <div class="send-section" style="background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(16,185,129,0.05)); border-color: rgba(16,185,129,0.3); margin-top: 30px;">
+                <h3 style="color: var(--green);">🎙️ AI Voice Conversation Demo</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 20px;">Live Bengali conversation - AI pregnant mother with doctor using Claude Sonnet 4.6 + ElevenLabs</p>
+                <button class="send-btn" style="background: linear-gradient(135deg, var(--green), #059669); box-shadow: 0 8px 30px rgba(16,185,129,0.4);" onclick="window.open('http://localhost:5008/', '_blank')">🎙️ START CONVERSATION</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isSending = false;
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        function updateSensors() {
+            const bpmEl = document.getElementById('bpmValue');
+            if (bpmEl) {
+                const bpm = 105 + Math.floor(Math.random() * 25);
+                bpmEl.textContent = bpm;
+                const parent = bpmEl.parentElement;
+                parent.classList.remove('warning', 'critical');
+                if (bpm > 115) parent.classList.add('critical');
+                else if (bpm > 100) parent.classList.add('warning');
+            }
+        }
+
+        async function sendEmergencyData() {
+            if (isSending) return;
+            isSending = true;
+
+            const btn = document.getElementById('sendBtn');
+            const banner = document.getElementById('alertBanner');
+            const successMsg = document.getElementById('successMsg');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ SENDING...';
+            banner.classList.add('active');
+            banner.innerHTML = '🚨 EMERGENCY MODE ACTIVE — Transmitting to Doctor Dashboard & Ambulance...';
+            successMsg.classList.remove('show');
+
+            const bpm = parseInt(document.getElementById('bpmValue')?.textContent) || 118;
+
+            // Build full causal analysis data
+            const alertData = {
+                type: 'maternal',
+                patient_name: 'Ayesha Rahman',
+                patient_age: 29,
+                pregnancy_week: 35,
+                bpm: bpm,
+                confidence: {
+                    maternal: 91,
+                    pain: 88,
+                    fetal: 79,
+                    communication: 84
+                },
+                causes: [
+                    { condition: 'Severe Preeclampsia', prob: 82 },
+                    { condition: 'Maternal Pain Crisis', prob: 74 },
+                    { condition: 'Fetal Distress', prob: 69 }
+                ],
+                causal_timeline: [
+                    { time: '1:42 AM', event: 'Restlessness during sleep — Repeated micro-movements' },
+                    { time: '1:48 AM', event: 'Silent muscle tension increased — EMG jawline slight elevation' },
+                    { time: '1:52 AM', event: 'Subvocal distress attempts — Low whisper-like vibration' },
+                    { time: '1:56 AM', event: 'Cardiovascular instability — BPM 96 → 118, irregular pulse' },
+                    { time: '2:00 AM', event: 'Fetal HR abnormality — Slight fetal HR drop episodes' },
+                    { time: '2:07 AM', event: 'Potential severe maternal complication — Review Required' }
+                ],
+                ai_analysis: 'Patient shows synchronized elevation in stress biomarkers + suppressed vocalization + fetal instability pattern. Patient likely attempting to communicate pain but physically unable to vocalize effectively.',
+                recommended_actions: [
+                    'Contact patient immediately via emergency hotline',
+                    'Activate nearby emergency maternal response unit',
+                    'Prepare hypertensive emergency protocol',
+                    'Monitor fetal condition continuously',
+                    'Recommend hospital transfer'
+                ],
+                family_notification: 'Possible maternal emergency detected. Patient may be unable to communicate verbally due to severe distress. Immediate assistance recommended. Patient: Ayesha Rahman, 35 weeks pregnant, history of gestational hypertension.',
+                message: `Emergency alert: Maternal distress detected. Patient BPM: ${bpm}. 91% confidence of severe preeclampsia. Immediate medical attention required.`
+            };
+
+            try {
+                // Step 1: Send DIRECTLY to Doctor Dashboard
+                const doctorRes = await fetch('http://localhost:5005/api/emergency/alerts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(alertData)
+                });
+                const doctorData = await doctorRes.json();
+                console.log('Doctor alert sent:', doctorData);
+
+                // Step 2: Trigger ambulance scene in web app via SuperAgent
+                const ambulanceData = {
+                    scenario: 'ambulance',
+                    session_id: 'emergency_' + Date.now(),
+                    patient_name: alertData.patient_name,
+                    patient_age: alertData.patient_age,
+                    pregnancy_week: alertData.pregnancy_week,
+                    bpm: alertData.bpm,
+                    message: alertData.message,
+                    causes: alertData.causes
+                };
+
+                console.log('Sending ambulance request to SuperAgent...');
+                const ambulanceRes = await fetch('http://localhost:5012/api/execute/emergency', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ambulanceData)
+                });
+                console.log('Ambulance response status:', ambulanceRes.status);
+                const ambulanceResult = await ambulanceRes.json();
+                console.log('Ambulance scenario triggered:', ambulanceResult);
+
+                // Show success
+                banner.innerHTML = '✅ EMERGENCY DATA TRANSMITTED — Doctor Dashboard & Ambulance Notified';
+                successMsg.classList.add('show');
+                btn.textContent = '✓ SENT';
+
+            } catch (err) {
+                console.error('Failed to send emergency:', err);
+                console.error('Error details:', err.message, err.stack);
+                banner.innerHTML = '❌ FAILED TO SEND — Check connections and retry';
+                btn.disabled = false;
+                btn.textContent = '📡 RETRY SEND';
+            }
+
+            setTimeout(() => {
+                isSending = false;
+                btn.disabled = false;
+                btn.textContent = '📡 SEND DATA';
+            }, 5000);
+        }
+
+        // Simulate live BPM updates
+        setInterval(updateSensors, 3000);
+    </script>
+</body>
+</html>

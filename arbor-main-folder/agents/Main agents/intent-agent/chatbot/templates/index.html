@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot - Semantic Intent Detection</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .chat-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        header h1 { font-size: 24px; margin-bottom: 5px; }
+        header p { opacity: 0.9; font-size: 14px; }
+
+        .chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .user-message {
+            background: #667eea;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 18px 18px 4px 18px;
+            max-width: 80%;
+            margin-left: auto;
+        }
+        .bot-message {
+            background: white;
+            padding: 15px 18px;
+            border-radius: 4px 18px 18px 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 85%;
+        }
+        .bot-message .intent-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .bot-message .confidence {
+            font-size: 11px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .bot-message .reasoning {
+            font-size: 13px;
+            color: #555;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        .bot-message .action-hint {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #2e7d32;
+        }
+
+        .quick-phrases {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .quick-phrase {
+            background: #f0f0f0;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .quick-phrase:hover { background: #667eea; color: white; }
+
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+        }
+        .chat-input:focus { border-color: #667eea; }
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <header>
+            <h1>AI Chatbot</h1>
+            <p>Chat naturally - I'll understand what you need</p>
+        </header>
+
+        <div class="chat-messages" id="chat-messages">
+            <div class="bot-message">
+                <div class="intent-badge">Welcome 👋</div>
+                <p>Hi! I can help you with:</p>
+                <ul style="margin-top: 10px; padding-left: 20px; font-size: 14px; color: #555;">
+                    <li>🍽️ Ordering food</li>
+                    <li>💊 Buying medicine</li>
+                    <li>👨‍⚕️ Booking doctor appointment</li>
+                </ul>
+                <p style="margin-top: 10px; font-size: 13px; color: #888;">Try saying something like "I'm so hungry" or "I need some medicine"</p>
+            </div>
+        </div>
+
+        <div class="quick-phrases">
+            <button class="quick-phrase" onclick="sendQuickPhrase('I am so hungry')">I'm hungry 🍽️</button>
+            <button class="quick-phrase" onclick="sendQuickPhrase('I have a headache')">Headache 💊</button>
+            <button class="quick-phrase" onclick="sendQuickPhrase('Need to see a doctor')">Need doctor 👨‍⚕️</button>
+            <button class="quick-phrase" onclick="sendQuickPhrase('Medicine sesh')">Medicine sesh 💊</button>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="message-input" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addUserMessage(message);
+            input.value = '';
+
+            showTyping();
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                const data = await res.json();
+                hideTyping();
+                addBotResponse(data);
+            } catch (err) {
+                hideTyping();
+                addBotResponse({
+                    success: false,
+                    error: 'Failed to connect to chatbot'
+                });
+            }
+        }
+
+        function sendQuickPhrase(phrase) {
+            document.getElementById('message-input').value = phrase;
+            sendMessage();
+        }
+
+        function addUserMessage(message) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = 'message';
+            div.innerHTML = `<div class="user-message">${message}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTyping() {
+            const container = document.getElementById('chat-messages');
+            let typing = document.getElementById('typing-indicator');
+            if (!typing) {
+                typing = document.createElement('div');
+                typing.id = 'typing-indicator';
+                typing.className = 'typing-indicator';
+                container.appendChild(typing);
+            }
+            typing.style.display = 'block';
+            typing.textContent = 'AI is thinking...';
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.style.display = 'none';
+        }
+
+        function addBotResponse(data) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = 'message';
+
+            if (data.success && data.detected_intent) {
+                const actionMessages = {
+                    'navigate_to_order': '🍽️ Taking you to Order Food...',
+                    'navigate_to_medicine': '💊 Taking you to Buy Medicine...',
+                    'navigate_to_doctor': '👨‍⚕️ Taking you to Book Doctor...'
+                };
+
+                div.innerHTML = `
+                    <div class="bot-message">
+                        <div class="intent-badge">${data.intent_name || data.detected_intent}</div>
+                        ${data.reasoning ? `<div class="reasoning">"${data.message}" → ${data.reasoning}</div>` : ''}
+                        <div class="confidence">Confidence: ${(data.confidence || 'medium').toUpperCase()}</div>
+                        <div class="action-hint">${actionMessages[data.action] || 'Processing request...'}</div>
+                    </div>
+                `;
+
+                // Auto-navigate after 1.5 seconds
+                setTimeout(() => {
+                    const intentMap = {
+                        'navigate_to_order': 'order_food',
+                        'navigate_to_medicine': 'buy_medicine',
+                        'navigate_to_doctor': 'book_doctor'
+                    };
+                    const intent = intentMap[data.action];
+                    if (intent) {
+                        window.open(`http://localhost:5008?intent=${intent}`, '_blank');
+                    }
+                }, 1500);
+            } else {
+                div.innerHTML = `
+                    <div class="bot-message">
+                        <div class="intent-badge" style="background:#dc3545;">Error</div>
+                        <p>${data.error || 'Sorry, I could not understand. Try again!'}</p>
+                    </div>
+                `;
+            }
+
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+</body>
+</html>

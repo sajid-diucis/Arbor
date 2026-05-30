@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperAgent - Task Execution Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f2f5; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+        header { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; padding: 30px; border-radius: 12px; margin-bottom: 25px; }
+        header h1 { font-size: 28px; margin-bottom: 5px; }
+        header p { opacity: 0.9; }
+
+        .card { background: white; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 15px rgba(0,0,0,0.08); }
+        h2 { font-size: 18px; margin-bottom: 20px; color: #555; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+
+        .intent-section { display: none; }
+        .intent-section.active { display: block; }
+
+        .intent-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab {
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #e9ecef;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .tab:hover { background: #dee2e6; }
+        .tab.active { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+
+        .food-section { border-left: 4px solid #ff6b6b; }
+        .medicine-section { border-left: 4px solid #4ecdc4; }
+        .doctor-section { border-left: 4px solid #45b7d1; }
+
+        .menu-grid, .medicine-grid, .doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .item-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .item-card:hover { border-color: #11998e; transform: translateY(-3px); }
+        .item-card.selected { border-color: #11998e; background: #f0fff4; }
+        .item-card h4 { font-size: 14px; margin-bottom: 5px; }
+        .item-card .price { color: #11998e; font-weight: bold; font-size: 16px; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: #11998e;
+        }
+
+        .btn { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; padding: 12px 30px; font-size: 15px; border-radius: 8px; cursor: pointer; transition: transform 0.2s; }
+        .btn:hover { transform: scale(1.05); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .cart { background: #f8f9fa; border-radius: 10px; padding: 20px; margin-top: 20px; }
+        .cart h3 { margin-bottom: 15px; color: #555; }
+        .cart-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .cart-total { font-weight: bold; font-size: 18px; margin-top: 10px; text-align: right; }
+
+        .emergency-section { border-left: 4px solid #ff4757; }
+        .emergency-section .scenario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .emergency-section .scenario-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .emergency-section .scenario-card:hover { border-color: #ff4757; transform: translateY(-3px); }
+        .emergency-section .scenario-card.selected { border-color: #ff4757; background: #fff5f5; }
+        .emergency-section .scenario-card .icon { font-size: 30px; margin-bottom: 8px; }
+        .emergency-section .scenario-card .name { font-weight: 600; font-size: 14px; }
+        .emergency-section .scenario-card .desc { font-size: 11px; color: #888; margin-top: 4px; }
+
+        .emergency-section .caller-form { background: #f8f9fa; border-radius: 10px; padding: 20px; margin-top: 20px; }
+        .emergency-section .caller-form textarea {
+            width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px;
+            resize: vertical; min-height: 80px; font-family: inherit;
+        }
+        .emergency-section .scene-info { background: #e8f5e9; border-radius: 10px; padding: 15px; margin-top: 15px; }
+        .emergency-section .scene-info .scene-id { font-family: monospace; font-size: 12px; color: #555; word-break: break-all; }
+        .emergency-section .poll-status { text-align: center; padding: 15px; color: #666; }
+        .emergency-section .summary-box { background: #f0f4ff; border-radius: 10px; padding: 20px; margin-top: 15px; }
+        .emergency-section .summary-box h4 { margin-bottom: 10px; color: #333; }
+        .emergency-section .summary-box .summary-text { font-size: 14px; line-height: 1.6; }
+        .emergency-section .summary-box .action-items { margin-top: 10px; }
+        .emergency-section .summary-box .action-items li { margin: 5px 0; color: #555; }
+        .emergency-section .transcript-box { background: #fff; border-radius: 10px; padding: 15px; margin-top: 10px; max-height: 200px; overflow-y: auto; }
+        .emergency-section .transcript-line { padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
+        .emergency-section .transcript-line .role { font-weight: 600; font-size: 11px; text-transform: uppercase; }
+        .emergency-section .transcript-line .role.user { color: #11998e; }
+        .emergency-section .transcript-line .role.assistant { color: #ff4757; }
+        .emergency-section .transcript-line .text { font-size: 13px; margin-top: 2px; }
+
+        .result-box { padding: 20px; border-radius: 10px; margin-top: 20px; display: none; }
+        .result-box.show { display: block; }
+        .result-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .result-error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+
+        .loading { text-align: center; padding: 30px; color: #666; }
+        .loading::after { content: '...'; animation: dots 1.5s infinite; }
+        @keyframes dots { 0%{content:'.'} 33%{content:'..'} 66%{content:'...'} }
+
+        .status-bar { display: flex; gap: 20px; margin-top: 15px; }
+        .status-badge { background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SuperAgent</h1>
+            <p>Task Execution Engine - Controls all agents to complete your request</p>
+            <div class="status-bar">
+                <span class="status-badge">Online</span>
+                <span class="status-badge" id="current-intent-label">No intent selected</span>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="intent-tabs">
+                <div class="tab active" onclick="showSection('food', this)">🍽️ Order Food</div>
+                <div class="tab" onclick="showSection('medicine', this)">💊 Buy Medicine</div>
+                <div class="tab" onclick="showSection('doctor', this)">👨‍⚕️ Book Doctor</div>
+                <div class="tab" onclick="showSection('emergency', this)">📞 Calling App</div>
+            </div>
+
+            <!-- FOOD SECTION -->
+            <div id="food-section" class="intent-section food-section active">
+                <h2>🍽️ Order Food</h2>
+                <div id="food-loading" class="loading">Loading menu...</div>
+                <div id="food-menu" class="menu-grid"></div>
+                <div id="food-cart" class="cart" style="display:none;">
+                    <h3>Your Order</h3>
+                    <div id="food-cart-items"></div>
+                    <div class="cart-total">Total: $<span id="food-total">0</span></div>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Your Name</label>
+                        <input type="text" id="food-name" placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="food-phone" placeholder="Phone number">
+                    </div>
+                    <button class="btn" onclick="confirmFoodOrder()">Place Order</button>
+                </div>
+            </div>
+
+            <!-- MEDICINE SECTION -->
+            <div id="medicine-section" class="intent-section medicine-section">
+                <h2>💊 Buy Medicine</h2>
+                <div id="medicine-loading" class="loading">Finding cheapest medicines...</div>
+                <div id="medicine-list" class="medicine-grid"></div>
+                <div id="medicine-cart" class="cart" style="display:none;">
+                    <h3>Your Medicine Order</h3>
+                    <div id="medicine-cart-items"></div>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Your Name</label>
+                        <input type="text" id="medicine-name" placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="medicine-phone" placeholder="Phone number">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="medicine-prescription"> I have a prescription
+                        </label>
+                    </div>
+                    <button class="btn" onclick="confirmMedicineOrder()">Place Order</button>
+                </div>
+            </div>
+
+            <!-- DOCTOR SECTION -->
+            <div id="doctor-section" class="intent-section doctor-section">
+                <h2>👨‍⚕️ Book Doctor Appointment</h2>
+                <div id="doctor-loading" class="loading">Loading available doctors...</div>
+                <div id="doctor-list" class="doctor-grid"></div>
+                <div id="doctor-booking" class="cart" style="display:none;">
+                    <h3>Book Appointment</h3>
+                    <div id="selected-doctor-info"></div>
+                    <div class="form-group">
+                        <label>Select Date</label>
+                        <input type="date" id="doctor-date" onchange="loadSlots()">
+                    </div>
+                    <div id="slots-container" class="form-group" style="display:none;">
+                        <label>Select Time Slot</label>
+                        <div id="time-slots" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Your Name</label>
+                        <input type="text" id="doctor-name" placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="doctor-phone" placeholder="Phone number">
+                    </div>
+                    <div class="form-group">
+                        <label>Health Issue (brief)</label>
+                        <textarea id="doctor-issue" rows="2" placeholder="Describe your issue briefly"></textarea>
+                    </div>
+                    <button class="btn" onclick="confirmDoctorBooking()">Book Appointment</button>
+                </div>
+            </div>
+
+            <!-- EMERGENCY SECTION -->
+            <div id="emergency-section" class="intent-section emergency-section" style="display:none;">
+                <h2>📞 Calling App</h2>
+                <p style="color:#666;margin-bottom:20px;">Select a scenario and send a voice call to the Talk screen. Monitor transcript and fetch summary when call ends.</p>
+
+                <div class="scenario-grid">
+                    <div class="scenario-card" onclick="selectScenario('wife', this)">
+                        <div class="icon">💁‍♀️</div>
+                        <div class="name">Wife Mode</div>
+                        <div class="desc">Role play scenario</div>
+                    </div>
+                    <div class="scenario-card" onclick="selectScenario('ambulance', this)">
+                        <div class="icon">🚑</div>
+                        <div class="name">Ambulance</div>
+                        <div class="desc">Medical emergency</div>
+                    </div>
+                </div>
+
+                <div id="emergency-form" class="caller-form" style="display:none;">
+                    <div class="form-group">
+                        <label>Opening Message (what the caller will say first)</label>
+                        <textarea id="emergency-opener">সাহায্য করুন আমার বুকে খুব ব্যথা</textarea>
+                    </div>
+                    <button class="btn" onclick="sendEmergencyScene()">📱 Send to Talk Screen</button>
+                </div>
+
+                <div id="scene-info" class="scene-info" style="display:none;">
+                    <p><strong>Scene ID:</strong></p>
+                    <div class="scene-id" id="scene-id-display"></div>
+                    <p style="margin-top:10px;"><strong>Status:</strong> <span id="scene-status">Delivered - Waiting for call</span></p>
+                    <button class="btn" style="margin-top:10px;padding:8px 20px;font-size:13px;" onclick="pollForSummary()">🔄 Poll for Summary</button>
+                </div>
+
+                <div id="poll-status" class="poll-status" style="display:none;">
+                    <div class="loading">Polling for summary</div>
+                </div>
+
+                <div id="summary-result" class="summary-box" style="display:none;">
+                    <h4>📋 Call Summary</h4>
+                    <div class="summary-text" id="summary-text"></div>
+                    <div class="action-items" id="action-items"></div>
+                </div>
+
+                <div id="transcript-result" class="transcript-box" style="display:none;">
+                    <h4 style="margin-bottom:10px;">💬 Transcript</h4>
+                    <div id="transcript-lines"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-box" class="result-box"></div>
+    </div>
+
+    <script>
+        let cart = { food: [], medicine: [] };
+        let selectedDoctor = null;
+        let selectedSlot = null;
+        let selectedScenario = null;
+        let currentSceneId = null;
+        let pollInterval = null;
+
+        function showSection(section, tabElement) {
+            document.querySelectorAll('.intent-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`${section}-section`).classList.add('active');
+            if (tabElement) tabElement.classList.add('active');
+            document.getElementById('current-intent-label').textContent = section.toUpperCase();
+
+            if (section === 'food' && document.getElementById('food-menu').children.length === 0) loadFoodMenu();
+            if (section === 'medicine' && document.getElementById('medicine-list').children.length === 0) loadCheapestMedicine();
+            if (section === 'doctor' && document.getElementById('doctor-list').children.length === 0) loadDoctors();
+            if (section === 'emergency') {
+                document.getElementById('emergency-section').style.display = 'block';
+            }
+        }
+
+        // FOOD
+        async function loadFoodMenu() {
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/food', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({}) });
+                const data = await res.json();
+                if (data.success) {
+                    renderFoodMenu(data.data.menu);
+                }
+            } catch (err) { console.error(err); }
+            document.getElementById('food-loading').style.display = 'none';
+        }
+
+        function renderFoodMenu(menu) {
+            const container = document.getElementById('food-menu');
+            if (!menu || menu.length === 0) {
+                container.innerHTML = '<p>No menu items available</p>';
+                return;
+            }
+            container.innerHTML = menu.map(item => `
+                <div class="item-card" onclick="toggleFoodItem('${item.name}', ${item.price})">
+                    <h4>${item.name}</h4>
+                    <p style="font-size:12px;color:#666;">${item.description || ''}</p>
+                    <div class="price">$${item.price}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleFoodItem(name, price) {
+            const idx = cart.food.findIndex(i => i.name === name);
+            if (idx >= 0) {
+                cart.food.splice(idx, 1);
+            } else {
+                cart.food.push({ name, price, qty: 1 });
+            }
+            updateFoodCart();
+            document.querySelectorAll('.item-card').forEach(card => {
+                if (card.querySelector('h4').textContent === name) {
+                    card.classList.toggle('selected', cart.food.some(i => i.name === name));
+                }
+            });
+        }
+
+        function updateFoodCart() {
+            const cartEl = document.getElementById('food-cart');
+            const itemsEl = document.getElementById('food-cart-items');
+            const totalEl = document.getElementById('food-total');
+
+            if (cart.food.length === 0) {
+                cartEl.style.display = 'none';
+                return;
+            }
+
+            cartEl.style.display = 'block';
+            itemsEl.innerHTML = cart.food.map(i => `
+                <div class="cart-item">
+                    <span>${i.name} x ${i.qty}</span>
+                    <span>$${i.price * i.qty}</span>
+                </div>
+            `).join('');
+            totalEl.textContent = cart.food.reduce((sum, i) => sum + (i.price * i.qty), 0).toFixed(2);
+        }
+
+        async function confirmFoodOrder() {
+            const name = document.getElementById('food-name').value;
+            const phone = document.getElementById('food-phone').value;
+
+            if (cart.food.length === 0) return showResult('error', 'No items selected');
+
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/food/confirm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        items: cart.food,
+                        customer: { name, phone }
+                    })
+                });
+                const data = await res.json();
+                console.log('Order response:', data);
+                if (data.success) {
+                    showResult('success', 'Food order placed successfully! Order ID: ' + (data.data?.order?.id || data.data?.id || 'N/A'));
+                    cart.food = [];
+                    updateFoodCart();
+                } else {
+                    showResult('error', data.error || 'Failed to place order. Details: ' + JSON.stringify(data));
+                }
+            } catch (err) { showResult('error', 'Network error: ' + err.message); }
+        }
+
+        // MEDICINE
+        async function loadCheapestMedicine() {
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/medicine', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({}) });
+                const data = await res.json();
+                if (data.success) {
+                    renderMedicineList(data.data.medicines);
+                }
+            } catch (err) { console.error(err); }
+            document.getElementById('medicine-loading').style.display = 'none';
+        }
+
+        function renderMedicineList(medicines) {
+            const container = document.getElementById('medicine-list');
+            if (!medicines || medicines.length === 0) {
+                container.innerHTML = '<p>No medicines available</p>';
+                return;
+            }
+            container.innerHTML = medicines.map(m => `
+                <div class="item-card" onclick="toggleMedicineItem('${m.name}', ${m.price})">
+                    <h4>${m.name}</h4>
+                    <p style="font-size:12px;color:#666;">${m.description || ''}</p>
+                    <div class="price">$${m.price}</div>
+                    <div style="font-size:11px;color:#4ecdc4;">Cheapest</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleMedicineItem(name, price) {
+            const idx = cart.medicine.findIndex(i => i.name === name);
+            if (idx >= 0) {
+                cart.medicine.splice(idx, 1);
+            } else {
+                cart.medicine.push({ name, price });
+            }
+            updateMedicineCart();
+            document.querySelectorAll('#medicine-list .item-card').forEach(card => {
+                if (card.querySelector('h4').textContent === name) {
+                    card.classList.toggle('selected', cart.medicine.some(i => i.name === name));
+                }
+            });
+        }
+
+        function updateMedicineCart() {
+            const cartEl = document.getElementById('medicine-cart');
+            const itemsEl = document.getElementById('medicine-cart-items');
+
+            if (cart.medicine.length === 0) {
+                cartEl.style.display = 'none';
+                return;
+            }
+
+            cartEl.style.display = 'block';
+            itemsEl.innerHTML = cart.medicine.map(i => `
+                <div class="cart-item">
+                    <span>${i.name}</span>
+                    <span>$${i.price}</span>
+                </div>
+            `).join('');
+        }
+
+        async function confirmMedicineOrder() {
+            const name = document.getElementById('medicine-name').value;
+            const phone = document.getElementById('medicine-phone').value;
+            const prescription = document.getElementById('medicine-prescription').checked;
+
+            if (cart.medicine.length === 0) return showResult('error', 'No medicine selected');
+
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/medicine/confirm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        items: cart.medicine,
+                        customer: { name, phone },
+                        prescription
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showResult('success', 'Medicine order placed! Order ID: ' + (data.data?.order_id || 'N/A'));
+                    cart.medicine = [];
+                    updateMedicineCart();
+                } else {
+                    showResult('error', data.error || 'Failed');
+                }
+            } catch (err) { showResult('error', err.message); }
+        }
+
+        // DOCTOR
+        async function loadDoctors() {
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/doctor', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({}) });
+                const data = await res.json();
+                if (data.success) {
+                    renderDoctorList(data.data.doctors);
+                }
+            } catch (err) { console.error(err); }
+            document.getElementById('doctor-loading').style.display = 'none';
+        }
+
+        function renderDoctorList(doctors) {
+            const container = document.getElementById('doctor-list');
+            if (!doctors || doctors.length === 0) {
+                container.innerHTML = '<p>No doctors available</p>';
+                return;
+            }
+            container.innerHTML = doctors.map(d => `
+                <div class="item-card" onclick="selectDoctor('${d.id}', '${d.name}')">
+                    <h4>${d.name}</h4>
+                    <p style="font-size:12px;color:#666;">${d.specialty || 'General'}</p>
+                    <div style="font-size:12px;color:#45b7d1;">${d.experience || ''}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectDoctor(id, name) {
+            selectedDoctor = { id, name };
+            document.querySelectorAll('#doctor-list .item-card').forEach(c => c.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+
+            document.getElementById('doctor-booking').style.display = 'block';
+            document.getElementById('selected-doctor-info').innerHTML = `<p><strong>Selected:</strong> ${name}</p>`;
+        }
+
+        async function loadSlots() {
+            if (!selectedDoctor) return;
+            const date = document.getElementById('doctor-date').value;
+            if (!date) return;
+
+            try {
+                const res = await fetch(`http://localhost:5012/api/slots/${selectedDoctor.id}?date=${date}`);
+                const data = await res.json();
+
+                const container = document.getElementById('slots-container');
+                container.style.display = 'block';
+                container.querySelector('label').textContent = 'Available Slots';
+
+                document.getElementById('time-slots').innerHTML = (data.slots || []).map(slot => `
+                    <div class="tab" style="padding:8px 15px;" onclick="selectSlot('${slot}')">${slot}</div>
+                `).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        function selectSlot(slot) {
+            selectedSlot = slot;
+            document.querySelectorAll('#time-slots .tab').forEach(t => {
+                t.style.background = t.textContent === slot ? '#11998e' : '#e9ecef';
+                t.style.color = t.textContent === slot ? 'white' : 'inherit';
+            });
+        }
+
+        async function confirmDoctorBooking() {
+            const name = document.getElementById('doctor-name').value;
+            const phone = document.getElementById('doctor-phone').value;
+            const date = document.getElementById('doctor-date').value;
+            const issue = document.getElementById('doctor-issue').value;
+
+            if (!selectedDoctor || !selectedSlot || !date) {
+                return showResult('error', 'Please select doctor, date and time slot');
+            }
+
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/doctor/confirm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        doctor_id: selectedDoctor.id,
+                        date, time: selectedSlot,
+                        patient: { name, phone },
+                        issue
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showResult('success', 'Doctor appointment booked! ID: ' + (data.data?.appointment_id || 'N/A'));
+                    selectedDoctor = null;
+                    selectedSlot = null;
+                    document.getElementById('doctor-booking').style.display = 'none';
+                } else {
+                    showResult('error', data.error || 'Failed');
+                }
+            } catch (err) { showResult('error', err.message); }
+        }
+
+        function showResult(type, message) {
+            const box = document.getElementById('result-box');
+            box.className = `result-box show ${type === 'success' ? 'result-success' : 'result-error'}`;
+            box.textContent = message;
+            box.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // EMERGENCY / VOICE AGENT
+        function selectScenario(scenario, el) {
+            selectedScenario = scenario;
+            document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('emergency-form').style.display = 'block';
+
+            // Set default opener based on scenario
+            const openers = {
+                ambulance: 'সাহায্য করুন আমার বুকে খুব ব্যথা',
+                medical: 'আমার স্বাস্থ্য নিয়ে সমস্যা হচ্ছে',
+                fire: 'আগুন! আগুন! সাহায্য করুন!',
+                police: 'আমি একটি অপরাধ দেখেছি',
+                general: 'জরুরি সাহায্য প্রয়োজন'
+            };
+            document.getElementById('emergency-opener').value = openers[scenario] || 'জরুরি সাহায্য প্রয়োজন';
+        }
+
+        async function sendEmergencyScene() {
+            if (!selectedScenario) return alert('Please select a scenario first');
+            const opener = document.getElementById('emergency-opener').value;
+            const sessionId = 'scene-' + Date.now();
+
+            try {
+                const res = await fetch('http://localhost:5012/api/external/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        event: 'start',
+                        sessionId: sessionId,
+                        userText: opener,
+                        context: { scenario: selectedScenario }
+                    })
+                });
+                const data = await res.json();
+
+                if (data.delivered) {
+                    currentSceneId = data.sceneId;
+                    document.getElementById('scene-info').style.display = 'block';
+                    document.getElementById('scene-id-display').textContent = currentSceneId;
+                    document.getElementById('scene-status').textContent = 'Delivered - Waiting for call to end...';
+                    document.getElementById('emergency-form').style.display = 'none';
+
+                    // Start polling automatically
+                    startPolling();
+                } else {
+                    alert('Failed to send scene: ' + JSON.stringify(data));
+                }
+            } catch (err) {
+                alert('Error sending scene: ' + err.message);
+            }
+        }
+
+        function startPolling() {
+            if (pollInterval) clearInterval(pollInterval);
+            document.getElementById('poll-status').style.display = 'block';
+            document.getElementById('scene-status').textContent = 'Call in progress... Polling for summary...';
+
+            pollInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`http://localhost:5012/api/external/poll-summary/${currentSceneId}`, {
+                        headers: { 'x-api-key': '62abfe468eda7e53ffc80791b07a923ba085b4e99dd70146e788145da1c959d6' }
+                    });
+                    const data = await res.json();
+
+                    if (data.status === 'consumed' && data.summary) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+                        document.getElementById('poll-status').style.display = 'none';
+                        document.getElementById('scene-status').textContent = 'Call finished';
+                        displaySummary(data);
+                    }
+                } catch (err) {
+                    console.error('Poll error:', err);
+                }
+            }, 3000);
+
+            // Stop after 10 minutes
+            setTimeout(() => {
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    document.getElementById('poll-status').style.display = 'none';
+                    document.getElementById('scene-status').textContent = 'Polling timed out';
+                }
+            }, 600000);
+        }
+
+        function pollForSummary() {
+            startPolling();
+        }
+
+        function displaySummary(data) {
+            document.getElementById('summary-result').style.display = 'block';
+            document.getElementById('summary-text').textContent = data.summary || 'No summary available';
+
+            const actionItemsEl = document.getElementById('action-items');
+            const combinedText = ((data.summary || '') + ' ' + (data.actionItems || []).join(' ')).toLowerCase();
+            const medicineKeywords = ['medicine', 'medication', 'tablet', 'drug', 'paracetamol', 'pain', 'fever', 'cold', 'headache', 'allergy', 'prescription', 'amdocal', 'fexo', 'omnicare', 'dolo', 'crocin'];
+            const medicineDetected = medicineKeywords.some(kw => combinedText.includes(kw));
+
+            let actionHtml = '';
+            if (data.actionItems && data.actionItems.length > 0) {
+                actionHtml += '<strong>Action Items:</strong><ul>' +
+                    data.actionItems.map(a => `<li>${a}</li>`).join('') + '</ul>';
+            }
+            if (medicineDetected) {
+                actionHtml += '<div style="margin-top:15px;padding:15px;background:#e8f5e9;border-radius:8px;">';
+                actionHtml += '<p style="margin-bottom:10px;color:#2e7d32;"><strong>💊 Medicine needed detected! Ordering automatically...</strong></p>';
+                actionHtml += '</div>';
+                actionItemsEl.innerHTML = actionHtml;
+                // Auto-order medicine
+                autoOrderMedicine(data);
+            } else {
+                actionItemsEl.innerHTML = actionHtml;
+            }
+
+            if (data.transcript && data.transcript.length > 0) {
+                document.getElementById('transcript-result').style.display = 'block';
+                document.getElementById('transcript-lines').innerHTML = data.transcript.map(t => `
+                    <div class="transcript-line">
+                        <span class="role ${t.role}">${t.role}</span>
+                        <div class="text">${t.text}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function autoOrderMedicine(summaryData) {
+            // Extract medicine names from summary
+            const text = ((summaryData.summary || '') + ' ' + (summaryData.actionItems || []).join(' ')).toLowerCase();
+            const detectedMeds = [];
+            // Mapping of detected names to actual medicine IDs
+            const medMapping = {
+                'amdocal': { id: 'amlodipine_amdocal', name: 'Amdocal 5mg' },
+                'fexo': { id: 'fexofenadine_delfex', name: 'Delfex 120mg' },
+                'fexofenadine': { id: 'fexofenadine_delfex', name: 'Delfex 120mg' },
+                'delfex': { id: 'fexofenadine_delfex', name: 'Delfex 120mg' },
+                'omnicare': { id: 'omeprazole_lomesec', name: 'Lomesec 20mg' },
+                'dolo': { id: 'paracetamol_ampol', name: 'Ampol 500mg' },
+                'crocin': { id: 'paracetamol_ampol', name: 'Ampol 500mg' },
+                'paracetamol': { id: 'paracetamol_ampol', name: 'Ampol 500mg' },
+                'panadol': { id: 'paracetamol_ampol', name: 'Ampol 500mg' },
+                'acetaminophen': { id: 'paracetamol_ampol', name: 'Ampol 500mg' },
+                'ibuprofen': { id: 'ibuprofen_ibu', name: 'Ibu 400mg' },
+                'aspirin': { id: 'aspirin_asa', name: 'Aspirin 75mg' },
+                'azithromycin': { id: 'azithromycin_azo', name: 'Azo 500mg' },
+                'amo': { id: 'azithromycin_azo', name: 'Azo 500mg' },
+                'montelukast': { id: 'montelukast_g_montelukast', name: 'G-Montelukast 10mg' }
+            };
+
+            Object.keys(medMapping).forEach(key => {
+                if (text.includes(key)) {
+                    // Avoid duplicates
+                    if (!detectedMeds.some(m => m.name === medMapping[key].name)) {
+                        detectedMeds.push({ id: medMapping[key].id, name: medMapping[key].name, qty: 1 });
+                    }
+                }
+            });
+
+            if (detectedMeds.length === 0) {
+                showResult('error', 'No medicines detected in summary. Could not auto-order.');
+                return;
+            }
+
+            try {
+                const res = await fetch('http://localhost:5012/api/execute/medicine/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: detectedMeds,
+                        customer: { name: 'Voice Call Customer', phone: 'N/A' },
+                        prescription: false
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showResult('success', '💊 Medicine auto-ordered! Order ID: ' + (data.data?.order?.id || 'N/A'));
+                } else {
+                    showResult('error', 'Auto-order failed: ' + (data.error || 'Unknown error'));
+                }
+            } catch (err) {
+                showResult('error', 'Auto-order error: ' + err.message);
+            }
+        }
+
+        // Check health
+        fetch('http://localhost:5012/api/health').then(r => r.json()).catch(() => {
+            document.querySelector('.status-badge').textContent = 'Offline';
+        });
+
+        // Check for intent from URL params
+        const params = new URLSearchParams(window.location.search);
+        const intent = params.get('intent');
+        if (intent) {
+            const sectionMap = { order_food: 'food', buy_medicine: 'medicine', book_doctor: 'doctor' };
+            if (sectionMap[intent]) {
+                activateSection(sectionMap[intent]);
+            }
+        }
+
+        function activateSection(section) {
+            document.querySelectorAll('.intent-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`${section}-section`).classList.add('active');
+            // Find and activate the corresponding tab
+            document.querySelectorAll('.tab').forEach(t => {
+                if (t.textContent.toLowerCase().includes(section) ||
+                    (section === 'food' && t.textContent.includes('Food')) ||
+                    (section === 'medicine' && t.textContent.includes('Medicine')) ||
+                    (section === 'doctor' && t.textContent.includes('Doctor'))) {
+                    t.classList.add('active');
+                }
+            });
+            document.getElementById('current-intent-label').textContent = section.toUpperCase();
+
+            // Load data for the selected section
+            if (section === 'food' && document.getElementById('food-menu').children.length === 0) loadFoodMenu();
+            if (section === 'medicine' && document.getElementById('medicine-list').children.length === 0) loadCheapestMedicine();
+            if (section === 'doctor' && document.getElementById('doctor-list').children.length === 0) loadDoctors();
+            if (section === 'emergency') {
+                document.getElementById('emergency-section').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

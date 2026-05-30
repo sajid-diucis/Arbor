@@ -1,0 +1,324 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    font-size: 32px;
+    color: #000;
+    background: #fff;
+    display: inline-block;
+    padding: 5px 20px;
+    border-radius: 5px;
+}
+
+header p {
+    color: #666;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 25px;
+}
+
+/* Booking Panel */
+.booking-panel {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 25px;
+    height: fit-content;
+}
+
+.booking-panel h2 {
+    font-size: 18px;
+    color: #fff;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.form-group select {
+    width: 100%;
+    padding: 12px;
+    background: #16213e;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+}
+
+.car-types {
+    display: flex;
+    gap: 10px;
+}
+
+.car-type-option input {
+    display: none;
+}
+
+.car-card {
+    flex: 1;
+    background: #16213e;
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s;
+}
+
+.car-type-option input:checked + .car-card {
+    border-color: #00d2ff;
+    background: #0d2137;
+}
+
+.car-name {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.car-desc {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 6px;
+}
+
+.car-mult {
+    display: inline-block;
+    background: #333;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+}
+
+.car-type-option input:checked + .car-card .car-mult {
+    background: #00d2ff;
+    color: #000;
+}
+
+.fare-estimate {
+    display: flex;
+    justify-content: space-between;
+    background: #16213e;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 16px;
+}
+
+.fare-estimate span:last-child {
+    font-weight: 700;
+    color: #00d2ff;
+}
+
+.booking-panel button {
+    width: 100%;
+    padding: 14px;
+    background: #00d2ff;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.booking-panel button:hover {
+    background: #00b8d9;
+}
+
+/* Rides Panel */
+.rides-panel {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 25px;
+}
+
+.rides-panel h2 {
+    font-size: 18px;
+    color: #fff;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #333;
+}
+
+.rides-count {
+    font-size: 14px;
+    color: #666;
+    font-weight: normal;
+}
+
+.rides-list {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.empty-rides {
+    text-align: center;
+    color: #555;
+    padding: 40px;
+}
+
+.ride-card {
+    background: #16213e;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 15px;
+    border-left: 4px solid #00d2ff;
+}
+
+.ride-card.requested { border-left-color: #f39c12; }
+.ride-card.accepted { border-left-color: #3498db; }
+.ride-card.in_progress { border-left-color: #00d2ff; }
+.ride-card.completed { border-left-color: #27ae60; opacity: 0.7; }
+.ride-card.cancelled { border-left-color: #555; opacity: 0.5; }
+
+.ride-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.ride-id {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.ride-status {
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.ride-status.requested { background: #f39c12; color: #000; }
+.ride-status.accepted { background: #3498db; color: #fff; }
+.ride-status.in_progress { background: #00d2ff; color: #000; }
+.ride-status.completed { background: #27ae60; color: #fff; }
+.ride-status.cancelled { background: #555; color: #fff; }
+
+.ride-locations {
+    margin-bottom: 12px;
+}
+
+.location-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 14px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.dot.pickup { background: #27ae60; }
+.dot.dropoff { background: #e74c3c; }
+
+.ride-info {
+    display: flex;
+    gap: 15px;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 12px;
+}
+
+.ride-fare {
+    font-weight: 700;
+    color: #00d2ff !important;
+    font-size: 15px;
+}
+
+.ride-driver {
+    background: #0f1729;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}
+
+.driver-name {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.driver-car {
+    display: block;
+    font-size: 12px;
+    color: #888;
+}
+
+.driver-rating {
+    float: right;
+    font-size: 13px;
+}
+
+.ride-otp {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #f39c12;
+}
+
+.ride-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.ride-actions button {
+    flex: 1;
+    padding: 8px;
+    background: #00d2ff;
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ride-actions button.cancel-btn {
+    background: #e74c3c;
+    color: #fff;
+}
+
+@media (max-width: 900px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+}

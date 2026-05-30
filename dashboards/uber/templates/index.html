@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uber Clone - Ride Booking</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Uber Clone</h1>
+            <p>AI Agent Ride Booking System</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Booking Form -->
+            <div class="booking-panel">
+                <h2>Book a Ride</h2>
+                <div class="form-group">
+                    <label>Pickup Location</label>
+                    <select id="pickup"></select>
+                </div>
+                <div class="form-group">
+                    <label>Dropoff Location</label>
+                    <select id="dropoff"></select>
+                </div>
+                <div class="form-group">
+                    <label>Car Type</label>
+                    <div class="car-types">
+                        <label class="car-type-option">
+                            <input type="radio" name="car_type" value="economy" checked>
+                            <span class="car-card">
+                                <span class="car-name">Economy</span>
+                                <span class="car-desc">Affordable rides</span>
+                                <span class="car-mult">1x</span>
+                            </span>
+                        </label>
+                        <label class="car-type-option">
+                            <input type="radio" name="car_type" value="premium">
+                            <span class="car-card">
+                                <span class="car-name">Premium</span>
+                                <span class="car-desc">Comfortable rides</span>
+                                <span class="car-mult">1.5x</span>
+                            </span>
+                        </label>
+                        <label class="car-type-option">
+                            <input type="radio" name="car_type" value="xl">
+                            <span class="car-card">
+                                <span class="car-name">XL</span>
+                                <span class="car-desc">For groups</span>
+                                <span class="car-mult">2x</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                <div class="fare-estimate">
+                    <span>Estimated Fare:</span>
+                    <span id="fare-display">--</span>
+                </div>
+                <button onclick="bookRide()">Request Ride</button>
+            </div>
+
+            <!-- Active Rides -->
+            <div class="rides-panel">
+                <h2>Active Rides <span id="rides-count"></span></h2>
+                <div id="rides-list" class="rides-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let locations = [];
+        let rides = [];
+
+        async function loadData() {
+            const [locRes, ridesRes] = await Promise.all([
+                fetch('/api/locations'),
+                fetch('/api/rides')
+            ]);
+            locations = await locRes.json();
+            rides = await ridesRes.json();
+
+            populateLocations();
+            renderRides();
+        }
+
+        function populateLocations() {
+            const pickup = document.getElementById('pickup');
+            const dropoff = document.getElementById('dropoff');
+
+            let options = '<option value="">Select location</option>';
+            options += locations.map(loc => `<option value="${loc}">${loc}</option>`).join('');
+
+            pickup.innerHTML = options;
+            dropoff.innerHTML = options;
+        }
+
+        function updateFareEstimate() {
+            const pickup = document.getElementById('pickup').value;
+            const dropoff = document.getElementById('dropoff').value;
+            const carType = document.querySelector('input[name="car_type"]:checked').value;
+
+            if (!pickup || !dropoff) {
+                document.getElementById('fare-display').textContent = '--';
+                return;
+            }
+
+            // Simple random estimate for demo
+            const distance = Math.round(3 + Math.random() * 20);
+            let baseFare = distance * 15;
+            if (carType === 'premium') baseFare *= 1.5;
+            if (carType === 'xl') baseFare *= 2;
+
+            document.getElementById('fare-display').textContent = '৳' + Math.round(baseFare);
+        }
+
+        document.querySelectorAll('input[name="car_type"]').forEach(r => {
+            r.addEventListener('change', updateFareEstimate);
+        });
+        document.getElementById('pickup').addEventListener('change', updateFareEstimate);
+        document.getElementById('dropoff').addEventListener('change', updateFareEstimate);
+
+        async function bookRide() {
+            const pickup = document.getElementById('pickup').value;
+            const dropoff = document.getElementById('dropoff').value;
+            const carType = document.querySelector('input[name="car_type"]:checked').value;
+
+            if (!pickup || !dropoff) {
+                alert('Please select pickup and dropoff locations');
+                return;
+            }
+
+            const res = await fetch('/api/rides', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pickup, dropoff, car_type: carType })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('pickup').value = '';
+                document.getElementById('dropoff').value = '';
+                document.getElementById('fare-display').textContent = '--';
+                loadData();
+            }
+        }
+
+        function renderRides() {
+            const list = document.getElementById('rides-list');
+            const countSpan = document.getElementById('rides-count');
+            const activeRides = rides.filter(r => !['completed', 'cancelled'].includes(r.status));
+
+            countSpan.textContent = `(${activeRides.length})`;
+
+            if (activeRides.length === 0) {
+                list.innerHTML = '<div class="empty-rides">No active rides</div>';
+                return;
+            }
+
+            list.innerHTML = activeRides.map(r => `
+                <div class="ride-card ${r.status}">
+                    <div class="ride-top">
+                        <span class="ride-id">${r.id}</span>
+                        <span class="ride-status ${r.status}">${r.status}</span>
+                    </div>
+                    <div class="ride-locations">
+                        <div class="location-row">
+                            <span class="dot pickup"></span>
+                            <span>${r.pickup}</span>
+                        </div>
+                        <div class="location-row">
+                            <span class="dot dropoff"></span>
+                            <span>${r.dropoff}</span>
+                        </div>
+                    </div>
+                    <div class="ride-info">
+                        <span>${r.car_type.toUpperCase()}</span>
+                        <span>${r.distance} km</span>
+                        <span class="ride-fare">৳${r.fare}</span>
+                    </div>
+                    <div class="ride-driver">
+                        <span class="driver-name">${r.driver.name}</span>
+                        <span class="driver-car">${r.driver.car} (${r.driver.plate})</span>
+                        <span class="driver-rating">⭐ ${r.driver.rating}</span>
+                    </div>
+                    <div class="ride-otp">OTP: ${r.otp}</div>
+                    <div class="ride-actions">
+                        ${r.status === 'requested' ? `<button onclick="updateStatus('${r.id}','accepted')">Accept</button>` : ''}
+                        ${r.status === 'accepted' ? `<button onclick="updateStatus('${r.id}','in_progress')">Start Trip</button>` : ''}
+                        ${r.status === 'in_progress' ? `<button onclick="updateStatus('${r.id}','completed')">Complete</button>` : ''}
+                        ${!['completed','cancelled'].includes(r.status) ? `<button class="cancel-btn" onclick="cancelRide('${r.id}')">Cancel</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateStatus(rideId, status) {
+            await fetch(`/api/rides/${rideId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadData();
+        }
+
+        async function cancelRide(rideId) {
+            await fetch(`/api/rides/${rideId}/cancel`, { method: 'POST' });
+            loadData();
+        }
+
+        loadData();
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>
